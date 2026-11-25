@@ -82,6 +82,12 @@ const DEFAULT_EXAM_TITLES: Record<Subject, string> = {
   mathematics: 'Custom Mathematics Mock Exam',
 };
 
+const QUICK_TARGET_PRESETS = [
+  { marks: 20, label: '20m', desc: 'Quiz' },
+  { marks: 40, label: '40m', desc: 'Homework' },
+  { marks: 50, label: '50m', desc: 'Test' },
+] as const;
+
 export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   subject,
   questions,
@@ -275,11 +281,20 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
   // Smart Auto-Generate Mock Exam State
   const [targetMarks, setTargetMarks] = useState<number>(isMath ? 75 : 80);
+  const [isCustomTargetOpen, setIsCustomTargetOpen] = useState<boolean>(false);
+  const [customTargetInput, setCustomTargetInput] = useState<string>(String(isMath ? 75 : 80));
   const [generateMode, setGenerateMode] = useState<SmartGenerateMode>('balanced');
   const [examStructure, setExamStructure] = useState<ExamStructure>(isMath ? 'theory_only' : 'authentic');
   const [isSmartGenerateOpen, setIsSmartGenerateOpen] = useState<boolean>(false);
   const [lastGeneratedInfo, setLastGeneratedInfo] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(filters.searchQuery);
+
+  // Keep custom target input synchronized whenever targetMarks changes programmatically
+  useEffect(() => {
+    if (!isCustomTargetOpen) {
+      setCustomTargetInput(String(targetMarks));
+    }
+  }, [targetMarks, isCustomTargetOpen]);
 
   // Official Edexcel IAL Mock Presets for this subject
   const officialPresets: MockExamPreset[] = useMemo(() => {
@@ -304,6 +319,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     setLastGeneratedInfo(null);
     setSelectedPresetId(null);
     setTargetMarks(activeSubject === 'mathematics' ? 75 : 80);
+    setIsCustomTargetOpen(false);
     setExamStructure(activeSubject === 'mathematics' ? 'theory_only' : 'authentic');
     setPreviewQuestionId(questions[0]?.id || null);
     setCartUndoStack([]);
@@ -662,6 +678,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   const handleApplyPreset = (preset: MockExamPreset) => {
     setSelectedPresetId(preset.id);
     setTargetMarks(preset.targetMarks);
+    setIsCustomTargetOpen(false);
     onSetTestTitle(`${preset.label} Mock`);
 
     const structure: ExamStructure = preset.isMcqOnly
@@ -1516,7 +1533,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 >
                   <ImageCanvas
                     src={resolveMarkSchemeImageUrl(activePreviewQuestion)}
-                    title={`Official Mark Scheme: Q${activePreviewQuestion.questionNumber}`}
+                    title="Mark Scheme"
                     badgeText="Answers"
                     badgeColor="emerald"
                     activeSubject={activeSubject}
@@ -1579,7 +1596,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         style={isCartDrawerOpen && mobileTab !== 'cart' ? { boxShadow: 'var(--shadow-popover)' } : undefined}
       >
         {/* Cart Header */}
-        <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0 max-h-[54%] overflow-y-auto">
+        <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0 max-h-[60%] overflow-y-auto">
           <div className="flex items-center justify-between">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)] flex items-center gap-2">
               <FileText className={`w-4 h-4 ${subjectTheme.textClass}`} />
@@ -1635,46 +1652,185 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             />
           </div>
 
-          {/* Editorial Telemetry Console Ribbon */}
-          <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] overflow-hidden">
-            <div className="grid grid-cols-3 divide-x divide-[var(--border-hairline)]">
-              <div className="py-1.5 px-2 flex flex-col items-center justify-center text-center">
-                <div className="flex items-center gap-1">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: 'var(--subject-accent)' }}
-                  />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                    Questions
-                  </span>
-                </div>
-                <div className="text-sm font-bold text-[var(--ink-primary)] font-mono tabular-nums tracking-tight">
-                  {cartQuestions.length}
-                </div>
-              </div>
-
-              <div className="py-1.5 px-2 flex flex-col items-center justify-center text-center">
-                <div className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                    Total Marks
-                  </span>
-                </div>
-                <div className="text-sm font-bold text-[var(--ink-primary)] font-mono tabular-nums tracking-tight">
+          {/* Dynamic Mark Target Meter + 4-Tile Quick Presets (20m / 40m / 50m / Custom) */}
+          <div className="p-2.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] space-y-2">
+            {/* Numbers & Status Badge */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-lg font-bold font-mono tabular-nums text-[var(--ink-primary)]">
                   {totalCartMarks}
-                </div>
+                </span>
+                <span className="text-xs font-semibold text-[var(--ink-muted)]">/</span>
+                <span className="text-xs font-semibold font-mono tabular-nums text-[var(--ink-secondary)]">
+                  {targetMarks} Marks
+                </span>
               </div>
 
-              <div className="py-1.5 px-2 flex flex-col items-center justify-center text-center">
-                <div className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                    Est. Time
+              {totalCartMarks === targetMarks ? (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                  <Check className="w-3 h-3" />
+                  <span>Target Met</span>
+                </span>
+              ) : totalCartMarks > targetMarks ? (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 font-mono tabular-nums shrink-0">
+                  +{totalCartMarks - targetMarks}m over target
+                </span>
+              ) : (
+                <span className="text-[10px] font-mono tabular-nums font-medium text-[var(--ink-muted)] shrink-0">
+                  {targetMarks - totalCartMarks}m needed
+                </span>
+              )}
+            </div>
+
+            {/* Visual Target Progress Bar */}
+            <div
+              className="w-full h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden"
+              role="progressbar"
+              aria-label="Target marks progress"
+              aria-valuenow={totalCartMarks}
+              aria-valuemin={0}
+              aria-valuemax={targetMarks}
+            >
+              <div
+                className={`h-full transition-all duration-300 rounded-full ${
+                  totalCartMarks === targetMarks
+                    ? 'bg-emerald-600 dark:bg-emerald-500'
+                    : totalCartMarks > targetMarks
+                    ? 'bg-amber-600 dark:bg-amber-500'
+                    : ''
+                }`}
+                style={{
+                  width: `${Math.min(100, Math.round((totalCartMarks / Math.max(1, targetMarks)) * 100))}%`,
+                  ...(totalCartMarks !== targetMarks && totalCartMarks <= targetMarks
+                    ? { backgroundColor: 'var(--subject-accent)' }
+                    : {}),
+                }}
+              />
+            </div>
+
+            {/* 4-Tile Quick Preset Strip: [ 20m Quiz | 40m Homework | 50m Test | Custom ] */}
+            <div className="flex items-center gap-1 pt-0.5">
+              {QUICK_TARGET_PRESETS.map((pill) => {
+                const isSelected = targetMarks === pill.marks && !isCustomTargetOpen;
+                return (
+                  <button
+                    key={pill.marks}
+                    type="button"
+                    onClick={() => {
+                      setTargetMarks(pill.marks);
+                      setIsCustomTargetOpen(false);
+                    }}
+                    className={`flex-1 py-1 px-1 rounded-md text-center transition-colors border text-[11px] font-semibold min-w-0 ${
+                      isSelected
+                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-[var(--action-primary-bg)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    <span className="font-mono tabular-nums block leading-tight">{pill.label}</span>
+                    <span
+                      className={`text-[8.5px] font-normal block truncate leading-tight ${
+                        isSelected ? 'opacity-80' : 'text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {pill.desc}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* 4th Tile: Custom Target Input / Button */}
+              {isCustomTargetOpen ? (
+                <div className="flex items-center gap-1 w-[68px] shrink-0">
+                  <input
+                    type="number"
+                    min={5}
+                    max={200}
+                    aria-label="Custom target marks"
+                    value={customTargetInput}
+                    onChange={(e) => {
+                      setCustomTargetInput(e.target.value);
+                      const val = parseInt(e.target.value, 10);
+                      if (!isNaN(val) && val >= 5 && val <= 200) {
+                        setTargetMarks(val);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === 'Escape') {
+                        setIsCustomTargetOpen(false);
+                      }
+                    }}
+                    onBlur={() => {
+                      const val = parseInt(customTargetInput, 10);
+                      if (isNaN(val) || val < 5) {
+                        setTargetMarks(40);
+                        setCustomTargetInput('40');
+                      } else if (val > 200) {
+                        setTargetMarks(200);
+                        setCustomTargetInput('200');
+                      }
+                      setIsCustomTargetOpen(false);
+                    }}
+                    autoFocus
+                    className="w-full h-8 px-1 text-center text-xs font-mono tabular-nums font-bold bg-[var(--bg-surface)] border border-[var(--subject-accent)] rounded-md text-[var(--ink-primary)] focus:outline-none"
+                  />
+                  <span className="text-[10px] text-[var(--ink-muted)] font-mono">m</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomTargetOpen(true);
+                    setCustomTargetInput(String(targetMarks));
+                  }}
+                  className={`px-2 py-1 rounded-md text-center transition-colors border text-[11px] font-semibold shrink-0 ${
+                    targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
+                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-[var(--action-primary-bg)]'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  <span className="font-mono tabular-nums block leading-tight">
+                    {targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
+                      ? `${targetMarks}m`
+                      : 'Custom'}
                   </span>
-                </div>
-                <div className="text-sm font-bold text-[var(--ink-primary)] font-mono tabular-nums tracking-tight">
+                  <span
+                    className={`text-[8.5px] font-normal block leading-tight ${
+                      targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
+                        ? 'opacity-80'
+                        : 'text-[var(--ink-muted)]'
+                    }`}
+                  >
+                    {targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50 ? 'Custom' : 'Edit'}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Compact Telemetry Strip */}
+            <div className="grid grid-cols-3 divide-x divide-[var(--border-hairline)] pt-1.5 border-t border-[var(--border-hairline)] text-center">
+              <div className="px-1">
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] block">
+                  Questions
+                </span>
+                <span className="text-xs font-bold text-[var(--ink-primary)] font-mono tabular-nums">
+                  {cartQuestions.length}
+                </span>
+              </div>
+              <div className="px-1">
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] block">
+                  Total Marks
+                </span>
+                <span className="text-xs font-bold text-[var(--ink-primary)] font-mono tabular-nums">
+                  {totalCartMarks}
+                </span>
+              </div>
+              <div className="px-1">
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] block">
+                  Est. Time
+                </span>
+                <span className="text-xs font-bold text-[var(--ink-primary)] font-mono tabular-nums">
                   {formatDuration(targetTimeMinutes)}
-                </div>
+                </span>
               </div>
             </div>
           </div>
@@ -1734,7 +1890,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       <button
                         key={preset.marks}
                         type="button"
-                        onClick={() => setTargetMarks(preset.marks)}
+                        onClick={() => {
+                          setTargetMarks(preset.marks);
+                          setIsCustomTargetOpen(false);
+                        }}
                         className={`py-1.5 px-1 rounded-md text-center transition-colors border ${
                           targetMarks === preset.marks
                             ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'

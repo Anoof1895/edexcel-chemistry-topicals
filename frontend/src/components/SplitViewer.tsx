@@ -600,13 +600,13 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
         >
           <ImageCanvas
             src={markSchemePath}
-            title={`Mark Scheme: Q${question.questionNumber}`}
+            title="Mark Scheme"
             badgeText={
               mcqAnswer
-                ? `Correct Option: [${mcqAnswer.toUpperCase()}]`
+                ? `Key: [${mcqAnswer.toUpperCase()}]`
                 : qType === 'mcq'
-                ? 'MCQ Answer Key'
-                : 'Official Answers'
+                ? 'MCQ Key'
+                : 'Answers'
             }
             badgeColor={qType === 'mcq' ? 'purple' : 'emerald'}
             activeSubject={activeSubject}

@@ -33,6 +33,45 @@ const ViewLoadingFallback: React.FC = () => (
   </div>
 );
 
+// Canonical hash base path for each AppView
+const getCanonicalBaseHash = (view: AppView): string => {
+  switch (view) {
+    case 'chemistry-topical':
+      return '#/chemistry/topical';
+    case 'chemistry-test-maker':
+      return '#/chemistry/test-maker';
+    case 'physics-topical':
+      return '#/physics/topical';
+    case 'physics-test-maker':
+      return '#/physics/test-maker';
+    case 'mathematics-topical':
+      return '#/mathematics/topical';
+    case 'mathematics-test-maker':
+      return '#/mathematics/test-maker';
+    case 'home':
+    default:
+      return '#/';
+  }
+};
+
+// Normalize legacy hashes (e.g. #/topical?q=... or #/test-maker) to canonical #/<subject>/... via replaceState
+const normalizeLegacyHash = (view: AppView): void => {
+  try {
+    if (view === 'home') return;
+    const fullHash = window.location.hash || '';
+    const qIdx = fullHash.indexOf('?');
+    const hashPath = qIdx >= 0 ? fullHash.slice(0, qIdx) : fullHash;
+    const hashQuery = qIdx >= 0 ? fullHash.slice(qIdx + 1) : '';
+    const canonicalBase = getCanonicalBaseHash(view);
+    if (hashPath !== canonicalBase) {
+      const nextHash = hashQuery ? `${canonicalBase}?${hashQuery}` : canonicalBase;
+      window.history.replaceState(null, '', nextHash);
+    }
+  } catch {
+    // ignore history errors
+  }
+};
+
 // URL hash router helper: parses view, optional ?q=question_id, and active filter search params
 const parseHashRoute = (): {
   view: AppView;
@@ -45,17 +84,18 @@ const parseHashRoute = (): {
     const lowerPath = (hashPath || '').toLowerCase();
 
     let view: AppView = 'home';
-    if (lowerPath.includes('math') && (lowerPath.includes('test-maker') || lowerPath.includes('testmaker'))) {
+    const isTestMakerPath = lowerPath.includes('test-maker') || lowerPath.includes('testmaker');
+    if (lowerPath.includes('math') && isTestMakerPath) {
       view = 'mathematics-test-maker';
     } else if (lowerPath.includes('math')) {
       view = 'mathematics-topical';
-    } else if (lowerPath.includes('physics-test-maker') || lowerPath.includes('physics/test-maker')) {
+    } else if (lowerPath.includes('physics') && isTestMakerPath) {
       view = 'physics-test-maker';
-    } else if (lowerPath.includes('physics-topical') || lowerPath.includes('physics/topical') || lowerPath.includes('physics')) {
+    } else if (lowerPath.includes('physics')) {
       view = 'physics-topical';
-    } else if (lowerPath.includes('test-maker')) {
+    } else if (isTestMakerPath) {
       view = 'chemistry-test-maker';
-    } else if (lowerPath.includes('topical')) {
+    } else if (lowerPath.includes('chemistry') || lowerPath.includes('topical')) {
       view = 'chemistry-topical';
     }
 
@@ -271,27 +311,24 @@ export const App: React.FC = () => {
       });
     }
 
-    if (view === 'physics-topical') {
-      window.location.hash = targetQ ? `#/physics/topical?q=${encodeURIComponent(targetQ)}` : '#/physics/topical';
-    } else if (view === 'physics-test-maker') {
-      window.location.hash = '#/physics/test-maker';
-    } else if (view === 'mathematics-topical') {
-      window.location.hash = targetQ ? `#/mathematics/topical?q=${encodeURIComponent(targetQ)}` : '#/mathematics/topical';
-    } else if (view === 'mathematics-test-maker') {
-      window.location.hash = '#/mathematics/test-maker';
-    } else if (view === 'chemistry-topical') {
-      window.location.hash = targetQ ? `#/topical?q=${encodeURIComponent(targetQ)}` : '#/topical';
-    } else if (view === 'chemistry-test-maker') {
-      window.location.hash = '#/test-maker';
+    const baseHash = getCanonicalBaseHash(view);
+    if (view === 'chemistry-topical' || view === 'physics-topical' || view === 'mathematics-topical') {
+      window.location.hash = targetQ ? `${baseHash}?q=${encodeURIComponent(targetQ)}` : baseHash;
     } else {
-      window.location.hash = '#/';
+      window.location.hash = baseHash;
     }
   }, [activeSubject, selectedQuestionId]);
+
+  // Normalize any legacy initial hash (e.g. #/topical?q=... or #/test-maker) on mount without pushing history
+  useEffect(() => {
+    normalizeLegacyHash(initialRoute.current.view);
+  }, []);
 
   // Listen to popstate / hashchange for browser back and forward navigation
   useEffect(() => {
     const handleHashChange = () => {
       const { view, questionId, urlFilters } = parseHashRoute();
+      normalizeLegacyHash(view);
       setCurrentView((prev) => (prev !== view ? view : prev));
       if (questionId) {
         setSelectedQuestionId(questionId);
@@ -619,11 +656,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (currentView !== 'chemistry-topical' && currentView !== 'physics-topical' && currentView !== 'mathematics-topical') return;
 
-    const basePath = currentView === 'physics-topical'
-      ? '#/physics/topical'
-      : currentView === 'mathematics-topical'
-      ? '#/mathematics/topical'
-      : '#/topical';
+    const basePath = getCanonicalBaseHash(currentView);
 
     const params = new URLSearchParams();
     if (filters.selectedUnits.length > 0) {
@@ -1033,11 +1066,7 @@ export const App: React.FC = () => {
       ? 'mathematics-topical'
       : 'chemistry-topical';
     setCurrentView(targetView);
-    const basePath = subject === 'physics'
-      ? '#/physics/topical'
-      : subject === 'mathematics'
-      ? '#/mathematics/topical'
-      : '#/topical';
+    const basePath = getCanonicalBaseHash(targetView);
     window.location.hash = `${basePath}?unit=${encodeURIComponent(unitLabel)}`;
   }, []);
 
@@ -1061,11 +1090,7 @@ export const App: React.FC = () => {
       ? 'mathematics-topical'
       : 'chemistry-topical';
     setCurrentView(targetView);
-    const basePath = subject === 'physics'
-      ? '#/physics/topical'
-      : subject === 'mathematics'
-      ? '#/mathematics/topical'
-      : '#/topical';
+    const basePath = getCanonicalBaseHash(targetView);
     window.location.hash = `${basePath}?q=${encodeURIComponent(questionId)}`;
   }, []);
 
