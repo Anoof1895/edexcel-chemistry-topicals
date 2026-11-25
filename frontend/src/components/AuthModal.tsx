@@ -8,7 +8,7 @@ import {
   Loader2, 
   AlertCircle, 
   CheckCircle2,
-  Sparkles
+  BookOpen
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -122,40 +122,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-[70] bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150 select-none"
+      className="fixed inset-0 z-[70] bg-slate-950/50 flex items-center justify-center p-4 select-none"
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-md bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-750 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg overflow-hidden"
+        style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 border-b border-slate-100 dark:border-dark-800 flex items-center justify-between">
+        <div className="p-5 border-b border-[var(--border-hairline)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/20 text-white font-bold">
-              <Sparkles className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--ink-primary)]">
+              <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-white leading-tight">
-                {tab === 'signin' ? 'Sign In to Edexcel Hub' : 'Create Free Account'}
+              <h3 className="font-editorial font-semibold text-base text-[var(--ink-primary)] leading-tight">
+                {tab === 'signin' ? 'Sign In to Edexcel IAL' : 'Create Free Account'}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Sync bookmarks & progress across devices
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                Sync bookmarks &amp; progress across devices
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-800 transition-colors"
+            aria-label="Close sign in dialog"
+            className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="p-3 bg-slate-50/70 dark:bg-dark-850/50 border-b border-slate-100 dark:border-dark-800">
-          <div className="flex items-center gap-1 bg-slate-200/70 dark:bg-dark-800 p-1 rounded-xl">
+        <div className="p-3 bg-[var(--bg-inset)] border-b border-[var(--border-hairline)]">
+          <div className="flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-md border border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => {
@@ -163,10 +165,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setErrorMessage(null);
                 setSuccessMessage(null);
               }}
-              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+              className={`flex-1 py-1.5 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                 tab === 'signin'
-                  ? 'bg-white dark:bg-dark-900 text-cyan-700 dark:text-cyan-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
               }`}
             >
               <LogIn className="w-3.5 h-3.5" />
@@ -179,10 +181,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setErrorMessage(null);
                 setSuccessMessage(null);
               }}
-              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+              className={`flex-1 py-1.5 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                 tab === 'signup'
-                  ? 'bg-white dark:bg-dark-900 text-cyan-700 dark:text-cyan-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -195,16 +197,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="p-5 sm:p-6 space-y-4">
           {/* Error Banner */}
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/50 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{errorMessage}</span>
             </div>
           )}
 
           {/* Success Banner */}
           {successMessage && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/50 flex items-start gap-2.5 text-xs text-emerald-700 dark:text-emerald-300 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-2.5 text-xs text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{successMessage}</span>
             </div>
           )}
@@ -214,10 +216,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={googleLoading || loading}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 dark:border-dark-750 bg-white dark:bg-dark-850 hover:bg-slate-50 dark:hover:bg-dark-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2.5 transition-all shadow-sm active:scale-[0.98] disabled:opacity-50"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] text-[var(--ink-primary)] font-semibold text-xs flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
           >
             {googleLoading ? (
-              <Loader2 className="w-4 h-4 text-cyan-500 animate-spin" />
+              <Loader2 className="w-4 h-4 text-[var(--ink-secondary)] animate-spin" />
             ) : (
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -243,8 +245,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {/* Divider */}
           <div className="relative flex items-center justify-center my-2">
-            <div className="border-t border-slate-200 dark:border-dark-750 w-full" />
-            <span className="bg-white dark:bg-dark-900 px-3 text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 absolute">
+            <div className="border-t border-[var(--border-hairline)] w-full" />
+            <span className="bg-[var(--bg-surface)] px-3 text-[10px] uppercase font-semibold tracking-wider text-[var(--ink-muted)] absolute">
               or with email
             </span>
           </div>
@@ -252,11 +254,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Credentials Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5 pt-1">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
                   value={email}
@@ -264,17 +266,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   placeholder="student@example.com"
                   required
                   autoComplete="email"
-                  className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-slate-50 dark:bg-dark-800 border border-slate-300 dark:border-dark-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+                  className="w-full h-10 pl-9 pr-3.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="password"
                   value={password}
@@ -283,7 +285,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   required
                   minLength={6}
                   autoComplete={tab === 'signin' ? 'current-password' : 'new-password'}
-                  className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-slate-50 dark:bg-dark-800 border border-slate-300 dark:border-dark-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+                  className="w-full h-10 pl-9 pr-3.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
                 />
               </div>
             </div>
@@ -291,7 +293,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <button
               type="submit"
               disabled={loading || googleLoading}
-              className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-cyan-600/25 active:scale-[0.98] disabled:opacity-50 mt-2"
+              className="w-full min-h-[44px] py-2.5 px-4 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-2"
             >
               {loading ? (
                 <>
@@ -306,8 +308,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Footer Note */}
-        <div className="px-6 py-3.5 bg-slate-50 dark:bg-dark-850/60 border-t border-slate-100 dark:border-dark-800 text-center">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="px-6 py-3.5 bg-[var(--bg-inset)] border-t border-[var(--border-hairline)] text-center">
+          <p className="text-[11px] text-[var(--ink-muted)]">
             {tab === 'signin' ? (
               <>
                 Don&apos;t have an account yet?{' '}
@@ -317,7 +319,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setTab('signup');
                     setErrorMessage(null);
                   }}
-                  className="font-bold text-cyan-600 dark:text-cyan-400 hover:underline"
+                  className="font-semibold text-[var(--ink-primary)] hover:underline"
                 >
                   Create one now
                 </button>
@@ -331,7 +333,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setTab('signin');
                     setErrorMessage(null);
                   }}
-                  className="font-bold text-cyan-600 dark:text-cyan-400 hover:underline"
+                  className="font-semibold text-[var(--ink-primary)] hover:underline"
                 >
                   Sign in
                 </button>

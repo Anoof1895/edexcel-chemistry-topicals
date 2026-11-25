@@ -1,26 +1,22 @@
 import React, { useMemo, useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  Columns, 
-  Eye, 
-  CheckCircle2, 
-  Search, 
-  Layers, 
+import {
+  Columns,
+  Eye,
+  CheckCircle2,
+  Search,
+  Layers,
   RotateCcw,
   Calendar,
   CalendarRange,
   SlidersHorizontal,
-  X
+  X,
 } from 'lucide-react';
-import { FilterState, ViewMode, QuestionItem, Subject } from '../types';
+import { FilterState, ViewMode, QuestionItem, Subject, StatusFilter } from '../types';
 import { SubtopicMultiSelect } from './SubtopicMultiSelect';
 import { FilterMultiSelect, FilterOption } from './FilterMultiSelect';
 import { SubtopicGroup } from '../constants/taxonomy';
-import {
-  handleSpotlightMove,
-  handleSpotlightLeave,
-  getSubjectSpotlightStyle,
-} from '../utils/spotlight';
+import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
 
 export type { SubtopicGroup };
 
@@ -38,6 +34,18 @@ interface TopBarProps {
   allQuestions?: QuestionItem[];
   activeSubject?: Subject;
 }
+
+const STATUS_OPTIONS: Array<{
+  value: StatusFilter;
+  label: string;
+  shortLabel: string;
+  dotClass: string;
+}> = [
+  { value: 'all', label: 'All Questions', shortLabel: 'All Status', dotClass: 'bg-[var(--ink-caption)]' },
+  { value: 'unattempted', label: 'Unattempted', shortLabel: 'Unattempted', dotClass: 'bg-slate-400 dark:bg-slate-500' },
+  { value: 'review', label: 'Review Needed', shortLabel: 'Review', dotClass: 'bg-amber-500 dark:bg-amber-400' },
+  { value: 'mastered', label: 'Mastered', shortLabel: 'Mastered', dotClass: 'bg-emerald-600 dark:bg-emerald-400' },
+];
 
 export const TopBar: React.FC<TopBarProps> = ({
   filters,
@@ -117,7 +125,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isSecondaryPopoverOpen]);
 
-  // Detect if Mathematics is active
   const isMath = useMemo(() => {
     if (activeSubject) return activeSubject === 'mathematics';
     return (
@@ -147,37 +154,12 @@ export const TopBar: React.FC<TopBarProps> = ({
     );
   }, [activeSubject, allQuestions, availableUnits]);
 
-  const subjectBadgeClass = isMath
-    ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30'
-    : isPhysics
-    ? 'bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
-    : 'bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
+  const currentSubject: Subject =
+    activeSubject ?? (isMath ? 'mathematics' : isPhysics ? 'physics' : 'chemistry');
+  const subjectTheme = getCanonicalSubjectTheme(currentSubject);
 
-  const activePillBtnClass = isMath
-    ? 'bg-amber-600 text-white shadow-sm'
-    : isPhysics
-    ? 'bg-indigo-600 text-white shadow-sm'
-    : 'bg-cyan-600 text-white shadow-sm';
-
-  const currentSubject: Subject = activeSubject ?? (isMath ? 'mathematics' : isPhysics ? 'physics' : 'chemistry');
-
-  const activeSecondaryBtnClass = isMath
-    ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/50'
-    : isPhysics
-    ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-500/50'
-    : 'bg-cyan-50 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-300 dark:border-cyan-500/50';
-
-  const secondaryIconClass = isMath
-    ? 'text-amber-600 dark:text-amber-400'
-    : isPhysics
-    ? 'text-indigo-600 dark:text-indigo-400'
-    : 'text-cyan-600 dark:text-cyan-400';
-
-  const secondaryBadgeClass = isMath
-    ? 'bg-amber-600 text-white'
-    : isPhysics
-    ? 'bg-indigo-600 text-white'
-    : 'bg-cyan-600 text-white';
+  const activeSegBtnClass =
+    'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold';
 
   // Precompute options with question counts
   const unitOptions: FilterOption[] = useMemo(() => {
@@ -263,7 +245,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     }));
   }, [allQuestions]);
 
-  // Active filter badge count
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (filters.selectedUnits.length > 0) count++;
@@ -277,7 +258,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     return count;
   }, [filters]);
 
-  // Active secondary filter count (Year, Series, Status)
   const activeSecondaryCount = useMemo(() => {
     let count = 0;
     if (filters.selectedYears.length > 0) count++;
@@ -306,89 +286,100 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="surface-glass relative z-30 h-10 sm:h-11 border-b border-slate-200 dark:border-white/[0.07] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 select-none shrink-0 transition-colors">
+      <header className="relative z-30 h-11 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 select-none shrink-0 transition-colors">
         {/* Context Badge */}
         <div className="hidden xl:flex items-center gap-2 shrink-0">
-          <span className="font-bold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
-            <span className="hidden sm:inline">Topical</span> Explorer
-            <span className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.2 rounded border ${subjectBadgeClass}`}>
+          <span className="font-semibold text-xs tracking-tight text-[var(--ink-primary)] flex items-center gap-1.5">
+            <span>Topical Explorer</span>
+            <span
+              className={`text-[10px] font-mono uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded border ${subjectTheme.badgeClass}`}
+            >
               {isMath ? 'P1–S1' : 'U1–6'}
             </span>
           </span>
         </div>
 
-        {/* ===================================================================== */}
-        {/* MOBILE & TABLET COMPACT BAR (< 1024px)                                */}
-        {/* ===================================================================== */}
+        {/* MOBILE & TABLET COMPACT BAR (< 1024px) */}
         <div className="flex lg:hidden items-center gap-2 flex-1 justify-end">
-          {/* Compact Search Input */}
           <div className="relative w-32 sm:w-48">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] pointer-events-none" />
             <input
               type="text"
               placeholder="Search Q# or topic..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition-colors"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
             />
           </div>
 
-          {/* Filters Drawer Trigger Button */}
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(true)}
-            className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-all active:scale-95 ${
+            className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
               hasActiveFilters
-                ? `${activeSecondaryBtnClass} shadow-sm`
-                : 'bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.08]'
+                ? subjectTheme.badgeClass
+                : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
             }`}
           >
-            <SlidersHorizontal className={`w-3.5 h-3.5 shrink-0 ${hasActiveFilters ? secondaryIconClass : 'text-slate-400 dark:text-slate-500'}`} />
+            <SlidersHorizontal
+              className={`w-3.5 h-3.5 shrink-0 ${
+                hasActiveFilters ? subjectTheme.textClass : 'text-[var(--ink-caption)]'
+              }`}
+            />
             <span>Filters</span>
             {hasActiveFilters && (
-              <span className={`w-4 h-4 rounded-full ${secondaryBadgeClass} font-bold font-mono tabular-nums text-[10px] flex items-center justify-center`}>
+              <span
+                className={`w-4 h-4 rounded-full ${subjectTheme.bgSolidClass} text-white font-bold font-mono tabular-nums text-[10px] flex items-center justify-center`}
+              >
                 {activeFilterCount}
               </span>
             )}
           </button>
 
-          {/* Quick Reset if Active Filters */}
           {hasActiveFilters && (
             <button
               type="button"
               onClick={onResetFilters}
               title="Reset All Filters"
-              className="p-2 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+              className="p-2 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Desktop/Tablet View Mode Switcher (visible on tablet >= 768px) */}
-          <div className="hidden sm:flex md:flex items-center bg-slate-100 dark:bg-white/[0.04] p-0.5 rounded-lg border border-slate-200 dark:border-white/[0.08]">
+          <div className="hidden sm:flex md:flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg border border-[var(--border-hairline)]">
             <button
+              type="button"
               onClick={() => onViewModeChange('question-only')}
               title="Question Only"
-              className={`p-1.5 rounded-md text-xs transition-all ${
-                viewMode === 'question-only' ? activePillBtnClass : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              className={`p-1.5 rounded-md text-xs transition-colors ${
+                viewMode === 'question-only'
+                  ? activeSegBtnClass
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={() => onViewModeChange('split')}
               title="Side-by-Side Split"
-              className={`p-1.5 rounded-md text-xs transition-all ${
-                viewMode === 'split' ? activePillBtnClass : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              className={`p-1.5 rounded-md text-xs transition-colors ${
+                viewMode === 'split'
+                  ? activeSegBtnClass
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
               }`}
             >
               <Columns className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={() => onViewModeChange('ms-only')}
               title="Mark Scheme"
-              className={`p-1.5 rounded-md text-xs transition-all ${
-                viewMode === 'ms-only' ? activePillBtnClass : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              className={`p-1.5 rounded-md text-xs transition-colors ${
+                viewMode === 'ms-only'
+                  ? activeSegBtnClass
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -396,34 +387,29 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* ===================================================================== */}
-        {/* DESKTOP STREAMLINED FILTER TOOLBAR (>= 1024px)                       */}
-        {/* ===================================================================== */}
+        {/* DESKTOP STREAMLINED FILTER TOOLBAR (>= 1024px) */}
         <div className="hidden lg:flex items-center gap-2 flex-1 min-w-0 justify-center max-w-4xl">
-          {/* Primary 1: Search Input */}
           <div className="relative w-36 xl:w-48">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] pointer-events-none" />
             <input
               type="text"
               placeholder="Search topic or Q#..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] rounded-lg pl-8 pr-2.5 py-1 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition-all"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-2.5 py-1 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
             />
           </div>
 
-          {/* Primary 2: Unit Multi-Select Dropdown */}
           <FilterMultiSelect
             labelSingular="Unit"
             labelPlural="Units"
-            icon={<Layers className={`w-3.5 h-3.5 shrink-0 ${isMath ? 'text-amber-600 dark:text-amber-400' : isPhysics ? 'text-indigo-600 dark:text-indigo-400' : 'text-cyan-600 dark:text-cyan-400'}`} />}
+            icon={<Layers className={`w-3.5 h-3.5 shrink-0 ${subjectTheme.textClass}`} />}
             options={unitOptions}
             selectedValues={filters.selectedUnits}
             onChange={(units) => onFilterChange({ selectedUnits: units })}
             activeSubject={currentSubject}
           />
 
-          {/* Primary 3: Searchable Multi-Select Subtopics with Collapsible Main Topics */}
           <SubtopicMultiSelect
             hierarchy={subtopicHierarchy}
             selectedSubtopics={filters.selectedSubtopics}
@@ -434,76 +420,54 @@ export const TopBar: React.FC<TopBarProps> = ({
             activeSubject={currentSubject}
           />
 
-          {/* Primary 4: Question Type (All | MCQ | Theory) Segmented Switch - Hidden in Mathematics */}
+          {/* Question Type (All | MCQ | Theory) Segmented Switch - Hidden in Mathematics */}
           {!isMath && (
-            <div
-              onPointerMove={handleSpotlightMove}
-              onPointerLeave={handleSpotlightLeave}
-              style={getSubjectSpotlightStyle(isPhysics ? 'physics' : 'chemistry', 180)}
-              className="spotlight-surface flex items-center bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] p-0.5 rounded-lg text-xs shrink-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]"
-            >
-              <button
-                type="button"
-                onClick={() => onFilterChange({ questionType: 'all' })}
-                className={`relative z-10 px-2 py-0.5 rounded-md transition-all font-medium ${
-                  filters.questionType === 'all'
-                    ? activePillBtnClass
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => onFilterChange({ questionType: 'mcq' })}
-                className={`relative z-10 px-2 py-0.5 rounded-md transition-all font-medium ${
-                  filters.questionType === 'mcq'
-                    ? activePillBtnClass
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                MCQ
-              </button>
-              <button
-                type="button"
-                onClick={() => onFilterChange({ questionType: 'theory' })}
-                className={`relative z-10 px-2 py-0.5 rounded-md transition-all font-medium ${
-                  filters.questionType === 'theory'
-                    ? activePillBtnClass
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                Theory
-              </button>
+            <div className="flex items-center bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-xs shrink-0">
+              {(['all', 'mcq', 'theory'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => onFilterChange({ questionType: t })}
+                  className={`px-2 py-0.5 rounded-md transition-colors ${
+                    filters.questionType === t
+                      ? activeSegBtnClass
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                  }`}
+                >
+                  {t === 'all' ? 'All' : t === 'mcq' ? 'MCQ' : 'Theory'}
+                </button>
+              ))}
             </div>
           )}
 
-          {/* Consolidate Secondary Filters into "Filters" Popover */}
+          {/* Secondary Filters Popover Trigger */}
           <div className="relative shrink-0">
             <button
               ref={secondaryTriggerRef}
               type="button"
               onClick={() => setIsSecondaryPopoverOpen((prev) => !prev)}
-              onPointerMove={handleSpotlightMove}
-              onPointerLeave={handleSpotlightLeave}
-              style={getSubjectSpotlightStyle(isMath ? 'mathematics' : isPhysics ? 'physics' : 'chemistry', 180)}
-              className={`spotlight-surface h-7 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-all active:scale-95 ${
+              className={`h-7 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
                 activeSecondaryCount > 0
-                  ? `${activeSecondaryBtnClass} shadow-[0_1px_2px_rgba(0,0,0,0.06),inset_0_1px_0_0_rgba(255,255,255,0.12)]`
-                  : 'bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.08] hover:text-slate-900 dark:hover:text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
+                  ? subjectTheme.badgeClass
+                  : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
               }`}
               title="Consolidated filters: Year, Series, Status"
             >
-              <SlidersHorizontal className={`relative z-10 w-3.5 h-3.5 shrink-0 ${activeSecondaryCount > 0 ? secondaryIconClass : 'text-slate-400 dark:text-slate-500'}`} />
-              <span className="relative z-10">Filters</span>
+              <SlidersHorizontal
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  activeSecondaryCount > 0 ? subjectTheme.textClass : 'text-[var(--ink-caption)]'
+                }`}
+              />
+              <span>Filters</span>
               {activeSecondaryCount > 0 && (
-                <span className={`relative z-10 font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded-full ${secondaryBadgeClass}`}>
-                  • {activeSecondaryCount}
+                <span
+                  className={`font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded-full ${subjectTheme.bgSolidClass} text-white`}
+                >
+                  {activeSecondaryCount}
                 </span>
               )}
             </button>
 
-            {/* Secondary Filters Popover Dropdown (Portaled to escape TopBar stacking context) */}
             {isSecondaryPopoverOpen &&
               secondaryPos &&
               typeof document !== 'undefined' &&
@@ -514,159 +478,163 @@ export const TopBar: React.FC<TopBarProps> = ({
                     top: secondaryPos.top,
                     left: secondaryPos.left,
                     maxHeight: secondaryPos.maxHeight,
+                    boxShadow: 'var(--shadow-popover)',
                   }}
-                  className="fixed z-[9999] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#0f1420] border border-slate-200 dark:border-slate-700/80 shadow-2xl rounded-2xl p-3 space-y-3 select-none"
+                  className="fixed z-[9999] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg p-3 space-y-3 select-none"
                 >
-                {/* Popover Header */}
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/[0.07]">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                    <span>More Filters</span>
+                  <div className="flex items-center justify-between pb-2 border-b border-[var(--border-hairline)]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+                      <SlidersHorizontal className={`w-3.5 h-3.5 ${subjectTheme.textClass}`} />
+                      <span>More Filters</span>
+                      {activeSecondaryCount > 0 && (
+                        <span
+                          className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded border ${subjectTheme.badgeClass}`}
+                        >
+                          {activeSecondaryCount} active
+                        </span>
+                      )}
+                    </div>
                     {activeSecondaryCount > 0 && (
-                      <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.2 rounded bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                        {activeSecondaryCount} active
-                      </span>
-                    )}
-                  </div>
-                  {activeSecondaryCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onFilterChange({ selectedYears: [], selectedSeries: [], statusFilter: 'all' })}
-                      className="text-[11px] text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 font-semibold transition-colors"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                {/* Exam Years Grid Chips */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
-                      <span>Exam Year</span>
-                    </label>
-                    {filters.selectedYears.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => onFilterChange({ selectedYears: [] })}
-                        className="text-[10px] text-cyan-600 hover:text-cyan-700 dark:text-cyan-400 dark:hover:text-cyan-300"
+                        onClick={() =>
+                          onFilterChange({
+                            selectedYears: [],
+                            selectedSeries: [],
+                            statusFilter: 'all',
+                          })
+                        }
+                        className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-semibold"
                       >
-                        Reset
+                        Clear
                       </button>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    {availableYears.map((yr) => {
-                      const yStr = String(yr);
-                      const isSelected = filters.selectedYears.includes(yStr);
-                      return (
-                        <button
-                          key={yr}
-                          type="button"
-                          onClick={() => toggleYear(yStr)}
-                          className={`px-2 py-0.5 rounded-md text-xs font-mono tabular-nums transition-all ${
-                            isSelected
-                              ? 'bg-cyan-600 text-white font-bold shadow-sm'
-                              : 'bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08]'
-                          }`}
-                        >
-                          {yr}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
 
-                {/* Series / Season Chips */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <CalendarRange className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
-                      <span>Series / Season</span>
-                    </label>
-                    {filters.selectedSeries.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onFilterChange({ selectedSeries: [] })}
-                        className="text-[10px] text-cyan-600 hover:text-cyan-700 dark:text-cyan-400 dark:hover:text-cyan-300"
-                      >
-                        Reset
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {['January', 'May/June', 'October'].map((s) => {
-                      const isSelected = filters.selectedSeries.includes(s);
-                      return (
+                  {/* Exam Years */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1">
+                        <Calendar className={`w-3 h-3 ${subjectTheme.textClass}`} />
+                        <span>Exam Year</span>
+                      </label>
+                      {filters.selectedYears.length > 0 && (
                         <button
-                          key={s}
                           type="button"
-                          onClick={() => toggleSeries(s)}
-                          className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-all ${
-                            isSelected
-                              ? 'bg-cyan-600 text-white font-bold shadow-sm'
-                              : 'bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08]'
-                          }`}
+                          onClick={() => onFilterChange({ selectedYears: [] })}
+                          className={`text-[10px] font-semibold hover:underline ${subjectTheme.textClass}`}
                         >
-                          {s}
+                          Reset
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {availableYears.map((yr) => {
+                        const yStr = String(yr);
+                        const isSelected = filters.selectedYears.includes(yStr);
+                        return (
+                          <button
+                            key={yr}
+                            type="button"
+                            onClick={() => toggleYear(yStr)}
+                            className={`px-2 py-0.5 rounded text-xs font-mono tabular-nums transition-colors border ${
+                              isSelected
+                                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent font-semibold'
+                                : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                            }`}
+                          >
+                            {yr}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
 
-                {/* Revision Status Chips */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
-                      <span>Revision Status</span>
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1 text-xs">
-                    {[
-                      { value: 'all', label: 'All Status' },
-                      { value: 'unattempted', label: '⚪ Unattempted' },
-                      { value: 'review', label: '🟡 Review' },
-                      { value: 'mastered', label: '🟢 Mastered' },
-                    ].map((st) => {
-                      const isSelected = filters.statusFilter === st.value;
-                      return (
+                  {/* Series / Season */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1">
+                        <CalendarRange className={`w-3 h-3 ${subjectTheme.textClass}`} />
+                        <span>Series / Season</span>
+                      </label>
+                      {filters.selectedSeries.length > 0 && (
                         <button
-                          key={st.value}
                           type="button"
-                          onClick={() => onFilterChange({ statusFilter: st.value as any })}
-                          className={`px-2 py-1 rounded-md text-xs font-medium text-left truncate transition-all ${
-                            isSelected
-                              ? 'bg-cyan-600 text-white font-bold shadow-sm'
-                              : 'bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08]'
-                          }`}
+                          onClick={() => onFilterChange({ selectedSeries: [] })}
+                          className={`text-[10px] font-semibold hover:underline ${subjectTheme.textClass}`}
                         >
-                          {st.label}
+                          Reset
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {['January', 'May/June', 'October'].map((s) => {
+                        const isSelected = filters.selectedSeries.includes(s);
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => toggleSeries(s)}
+                            className={`px-2.5 py-0.5 rounded text-xs font-medium transition-colors border ${
+                              isSelected
+                                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent font-semibold'
+                                : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                            }`}
+                          >
+                            {s}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+
+                  {/* Revision Status */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                        <span>Revision Status</span>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1 text-xs">
+                      {STATUS_OPTIONS.map((st) => {
+                        const isSelected = filters.statusFilter === st.value;
+                        return (
+                          <button
+                            key={st.value}
+                            type="button"
+                            onClick={() => onFilterChange({ statusFilter: st.value })}
+                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded text-xs font-medium text-left truncate transition-colors border ${
+                              isSelected
+                                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent font-semibold'
+                                : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                            }`}
+                          >
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${st.dotClass}`} />
+                            <span className="truncate">{st.shortLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>,
                 document.body
               )}
           </div>
 
           {/* Stats Pill */}
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 shrink-0">
-            <span className={`font-semibold ${isMath ? 'text-amber-600 dark:text-amber-400' : isPhysics ? 'text-indigo-600 dark:text-indigo-400' : 'text-cyan-600 dark:text-cyan-400'}`}>{totalFiltered}</span> Qs
-            <span className="w-1 h-1 rounded-full bg-slate-400 dark:bg-slate-600"></span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">{totalMarks}</span> marks
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[11px] font-mono tabular-nums text-[var(--ink-secondary)] shrink-0">
+            <span className={`font-semibold ${subjectTheme.textClass}`}>{totalFiltered}</span> Qs
+            <span className="text-[var(--ink-caption)]">·</span>
+            <span className="font-semibold text-[#15803D] dark:text-[#4ADE80]">{totalMarks}</span> marks
           </div>
 
-          {/* Reset All Button */}
           {hasActiveFilters && (
             <button
+              type="button"
               onClick={onResetFilters}
               title="Reset All Filters"
-              className="p-1 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors shrink-0"
+              className="p-1.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
             >
               <RotateCcw className="w-3 h-3" />
             </button>
@@ -675,19 +643,15 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         {/* Desktop View Mode Switcher (>= 1024px) */}
         <div className="hidden lg:flex items-center gap-2 shrink-0">
-          <div
-            onPointerMove={handleSpotlightMove}
-            onPointerLeave={handleSpotlightLeave}
-            style={getSubjectSpotlightStyle(isMath ? 'mathematics' : isPhysics ? 'physics' : 'chemistry', 220)}
-            className="spotlight-surface flex items-center bg-slate-100 dark:bg-white/[0.04] p-1 rounded-lg border border-slate-200 dark:border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]"
-          >
+          <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg border border-[var(--border-hairline)]">
             <button
+              type="button"
               onClick={() => onViewModeChange('question-only')}
               title="Question Only (Focus Mode - Hides Answers)"
-              className={`relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-colors ${
                 viewMode === 'question-only'
-                  ? `${activePillBtnClass} shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]`
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? activeSegBtnClass
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -695,12 +659,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => onViewModeChange('split')}
               title="Side-by-Side Split View"
-              className={`relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-colors ${
                 viewMode === 'split'
-                  ? `${activePillBtnClass} shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]`
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? activeSegBtnClass
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
               }`}
             >
               <Columns className="w-3.5 h-3.5" />
@@ -708,12 +673,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => onViewModeChange('ms-only')}
               title="Mark Scheme Only"
-              className={`relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-colors ${
                 viewMode === 'ms-only'
-                  ? `${activePillBtnClass} shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]`
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? activeSegBtnClass
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -723,25 +689,28 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </header>
 
-      {/* ===================================================================== */}
-      {/* SLIDE-OVER FILTER DRAWER FOR TABLET & MOBILE (< 1024px)               */}
-      {/* ===================================================================== */}
+      {/* SLIDE-OVER FILTER DRAWER FOR TABLET & MOBILE (< 1024px) */}
       {isMobileDrawerOpen && (
-        <div 
-          className="fixed inset-0 z-[60] bg-black/60 dark:bg-black/70 backdrop-blur-sm lg:hidden flex justify-end animate-in fade-in duration-150"
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950/50 lg:hidden flex justify-end"
           onClick={() => setIsMobileDrawerOpen(false)}
         >
-          <div 
-            className="w-full sm:w-[26rem] h-full bg-white dark:bg-dark-900 border-l border-slate-200 dark:border-dark-750 flex flex-col shadow-2xl animate-in slide-in-from-right duration-200"
+          <div
+            className="w-full sm:w-[26rem] h-full bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col"
+            style={{ boxShadow: 'var(--shadow-popover)' }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer Header */}
-            <div className="h-14 px-4 border-b border-slate-200 dark:border-dark-800 bg-slate-50 dark:bg-dark-900/90 flex items-center justify-between shrink-0">
+            <div className="h-14 px-4 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span className="font-bold text-sm text-slate-900 dark:text-white">Filter Questions</span>
+                <SlidersHorizontal className={`w-4 h-4 ${subjectTheme.textClass}`} />
+                <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                  Filter Questions
+                </span>
                 {hasActiveFilters && (
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40">
+                  <span
+                    className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border ${subjectTheme.badgeClass}`}
+                  >
                     {activeFilterCount} active
                   </span>
                 )}
@@ -751,7 +720,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <button
                     type="button"
                     onClick={onResetFilters}
-                    className="text-xs text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 font-medium px-2 py-1 rounded"
+                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-semibold px-2 py-1 rounded"
                   >
                     Reset All
                   </button>
@@ -759,52 +728,50 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsMobileDrawerOpen(false)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-800 transition-colors"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            {/* Drawer Body: Clean Scrollable Form */}
+            {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {/* Search Query */}
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                   Search Keywords
                 </label>
                 <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-caption)]" />
                   <input
                     type="text"
                     placeholder="Search topic, question number, or keyword..."
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    className="w-full bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-dark-750 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-9 pr-3 py-2 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)]"
                   />
                 </div>
               </div>
 
-              {/* Units Selector */}
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                   Specification Unit
                 </label>
                 <FilterMultiSelect
                   labelSingular="Unit"
                   labelPlural="Units"
-                  icon={<Layers className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />}
+                  icon={<Layers className={`w-3.5 h-3.5 shrink-0 ${subjectTheme.textClass}`} />}
                   options={unitOptions}
                   selectedValues={filters.selectedUnits}
                   onChange={(units) => onFilterChange({ selectedUnits: units })}
-            activeSubject={currentSubject}
+                  fullWidth
+                  activeSubject={currentSubject}
                 />
               </div>
 
-              {/* Subtopics Selector */}
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
-                  Topic & Subtopics
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
+                  Topic &amp; Subtopics
                 </label>
                 <SubtopicMultiSelect
                   hierarchy={subtopicHierarchy}
@@ -814,59 +781,61 @@ export const TopBar: React.FC<TopBarProps> = ({
                   fullWidth
                   primaryOnly={Boolean(filters.primarySubtopicsOnly)}
                   onTogglePrimaryOnly={(val) => onFilterChange({ primarySubtopicsOnly: val })}
-            activeSubject={currentSubject}
+                  activeSubject={currentSubject}
                 />
               </div>
 
-              {/* Year & Series Grid */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                     Exam Year
                   </label>
                   <FilterMultiSelect
                     labelSingular="Year"
                     labelPlural="Years"
-                    icon={<Calendar className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />}
+                    icon={<Calendar className={`w-3.5 h-3.5 shrink-0 ${subjectTheme.textClass}`} />}
                     options={yearOptions}
                     selectedValues={filters.selectedYears}
                     onChange={(years) => onFilterChange({ selectedYears: years })}
                     badgeFontMono
+                    fullWidth
+                    activeSubject={currentSubject}
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                     Series / Season
                   </label>
                   <FilterMultiSelect
                     labelSingular="Series"
                     labelPlural="Series"
-                    icon={<CalendarRange className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />}
+                    icon={<CalendarRange className={`w-3.5 h-3.5 shrink-0 ${subjectTheme.textClass}`} />}
                     options={seriesOptions}
                     selectedValues={filters.selectedSeries}
                     onChange={(series) => onFilterChange({ selectedSeries: series })}
                     showSearch={false}
+                    fullWidth
+                    activeSubject={currentSubject}
                   />
                 </div>
               </div>
 
-              {/* Question Type Filter - Hidden in Mathematics */}
               {!isMath && (
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                     Question Format
                   </label>
-                  <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-dark-800 p-1 rounded-xl border border-slate-200 dark:border-dark-750 text-xs">
+                  <div className="grid grid-cols-3 gap-1 bg-[var(--bg-inset)] p-1 rounded-lg border border-[var(--border-hairline)] text-xs">
                     {(['all', 'mcq', 'theory'] as const).map((t) => (
                       <button
                         key={t}
                         type="button"
                         onClick={() => onFilterChange({ questionType: t })}
-                        className={`py-2 rounded-lg font-bold capitalize transition-all ${
+                        className={`py-2 rounded-md font-semibold transition-colors ${
                           filters.questionType === t
-                            ? 'bg-cyan-600 text-white shadow-sm'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                            ? activeSegBtnClass
+                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                         }`}
                       >
                         {t === 'all' ? 'All' : t.toUpperCase()}
@@ -876,46 +845,48 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </div>
               )}
 
-              {/* Status Filter */}
+              {/* Revision Mastery Status Segmented Control (Zero Native <select>, Zero Emojis) */}
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                   Revision Mastery Status
                 </label>
-                <div className="flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-dark-750 rounded-xl px-3 py-2">
-                  <CheckCircle2 className={`w-4 h-4 shrink-0 ${
-                    filters.statusFilter === 'mastered' ? 'text-emerald-500 dark:text-emerald-400' :
-                    filters.statusFilter === 'review' ? 'text-amber-500 dark:text-amber-400' :
-                    filters.statusFilter === 'unattempted' ? 'text-slate-400 dark:text-slate-400' : 'text-cyan-600 dark:text-cyan-400'
-                  }`} />
-                  <select
-                    value={filters.statusFilter}
-                    onChange={(e) => onFilterChange({ statusFilter: e.target.value as any })}
-                    className="bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer w-full font-medium"
-                  >
-                    <option value="all" className="bg-white dark:bg-dark-900 text-slate-800 dark:text-slate-200">All Questions</option>
-                    <option value="unattempted" className="bg-white dark:bg-dark-900 text-slate-600 dark:text-slate-400">⚪ Unattempted</option>
-                    <option value="review" className="bg-white dark:bg-dark-900 text-amber-600 dark:text-amber-300">🟡 Review Needed</option>
-                    <option value="mastered" className="bg-white dark:bg-dark-900 text-emerald-600 dark:text-emerald-300">🟢 Mastered</option>
-                  </select>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {STATUS_OPTIONS.map((st) => {
+                    const isSelected = filters.statusFilter === st.value;
+                    return (
+                      <button
+                        key={st.value}
+                        type="button"
+                        onClick={() => onFilterChange({ statusFilter: st.value })}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border text-left transition-colors ${
+                          isSelected
+                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent font-semibold'
+                            : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${st.dotClass}`} />
+                        <span className="truncate">{st.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Active Filter Metrics */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-dark-800/80 border border-slate-200 dark:border-dark-750 flex items-center justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400">Matching Pool:</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  <span className="text-cyan-600 dark:text-cyan-400 font-bold">{totalFiltered}</span> questions •{' '}
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">{totalMarks}</span> marks
+              <div className="p-3 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between text-xs">
+                <span className="text-[var(--ink-muted)]">Matching Pool:</span>
+                <span className="font-semibold text-[var(--ink-primary)] font-mono tabular-nums">
+                  <span className={subjectTheme.textClass}>{totalFiltered}</span> questions ·{' '}
+                  <span className="text-[#15803D] dark:text-[#4ADE80]">{totalMarks}</span> marks
                 </span>
               </div>
             </div>
 
             {/* Drawer Footer */}
-            <div className="p-4 border-t border-slate-200 dark:border-dark-800 bg-white/90 dark:bg-dark-900/90 shrink-0">
+            <div className="p-4 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0">
               <button
                 type="button"
                 onClick={() => setIsMobileDrawerOpen(false)}
-                className="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.99] text-white font-bold text-xs shadow-md shadow-cyan-600/30 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-lg bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
               >
                 <span>Show {totalFiltered} Questions</span>
               </button>

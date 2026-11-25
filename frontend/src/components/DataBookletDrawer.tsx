@@ -146,7 +146,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-end bg-transparent md:pointer-events-none select-none animate-in fade-in duration-150"
+      className="fixed inset-0 z-[60] flex justify-end bg-transparent md:pointer-events-none select-none"
       onClick={onClose}
     >
       {/* Drawer Container */}
@@ -156,37 +156,38 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
         aria-label="Official Data Booklet & Formulae"
         className={`w-full ${
           isGridActive ? 'md:w-[92vw] lg:w-[960px] max-w-5xl' : 'sm:w-[500px] md:w-[560px]'
-        } h-full bg-white dark:bg-[#0B0F17] border-l border-slate-200 dark:border-white/[0.08] flex flex-col shadow-2xl animate-in slide-in-from-right duration-200 z-10 select-text transition-[width] pointer-events-auto`}
+        } h-full bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col z-10 select-text transition-[width] pointer-events-auto`}
+        style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="px-4 py-3.5 border-b border-slate-200 dark:border-white/[0.07] surface-glass shrink-0 space-y-3">
+        <div className="px-4 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-cyan-500/15 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center">
                 <BookOpen className="w-4 h-4" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  <h2 className="font-editorial text-sm font-semibold text-[var(--ink-primary)] tracking-tight">
                     Data Booklet &amp; Formulae
                   </h2>
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
                     Pearson IAL
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[var(--ink-muted)]">
                   Exact specification constants, equations &amp; tables
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-flex items-center kbd-keycap">Press D</span>
+              <span className="hidden sm:inline-flex items-center kbd-keycap">D / Shift+D</span>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/[0.08] transition-colors"
+                className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                 title="Close Drawer (Esc)"
               >
                 <X className="w-4 h-4" />
@@ -196,14 +197,14 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
           {/* Subject Switcher Segmented Control */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center bg-slate-200/70 dark:bg-[#07090D] p-0.5 rounded-lg text-xs w-full gap-0.5 border border-slate-300/40 dark:border-white/[0.06]">
+            <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md text-xs w-full gap-0.5 border border-[var(--border-hairline)]">
               <button
                 type="button"
                 onClick={() => setSubject('physics')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-md font-bold transition-all truncate ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded font-semibold transition-colors truncate ${
                   subject === 'physics'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5 shrink-0" />
@@ -215,10 +216,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   setSubject('chemistry');
                   setChemistryTab('periodic_table');
                 }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-md font-bold transition-all truncate ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded font-semibold transition-colors truncate ${
                   subject === 'chemistry'
-                    ? 'bg-cyan-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <FlaskConical className="w-3.5 h-3.5 shrink-0" />
@@ -230,10 +231,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   setSubject('mathematics');
                   setMathTab('pure');
                 }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-md font-bold transition-all truncate ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded font-semibold transition-colors truncate ${
                   subject === 'mathematics'
-                    ? 'bg-amber-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#7E22CE] dark:bg-[#9333EA] text-white'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Sigma className="w-3.5 h-3.5 shrink-0" />
@@ -244,7 +245,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
           {/* Real-Time Search Bar */}
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
             <input
               type="text"
               placeholder={
@@ -256,13 +257,13 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-[#07090D] border border-slate-200 dark:border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition-all shadow-inner"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md pl-9 pr-8 py-2 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -276,10 +277,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setPhysicsTab('constants')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     physicsTab === 'constants'
-                      ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-[rgba(96,165,250,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   Data Sheet (14)
@@ -287,10 +288,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setPhysicsTab('ias')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     physicsTab === 'ias'
-                      ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-[rgba(96,165,250,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   IAS Equations
@@ -298,10 +299,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setPhysicsTab('ia2')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     physicsTab === 'ia2'
-                      ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-[rgba(96,165,250,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   IA2 Equations
@@ -313,10 +314,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setMathTab('pure')}
-                    className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                    className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                       mathTab === 'pure'
-                        ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/40 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                        ? 'bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)]'
+                        : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                     }`}
                   >
                     Pure (P1–P4)
@@ -324,10 +325,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setMathTab('mechanics')}
-                    className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                    className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                       mathTab === 'mechanics'
-                        ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/40 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                        ? 'bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)]'
+                        : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                     }`}
                   >
                     Mechanics (M1)
@@ -335,10 +336,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setMathTab('statistics')}
-                    className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                    className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                       mathTab === 'statistics'
-                        ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/40 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                        ? 'bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)]'
+                        : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                     }`}
                   >
                     Statistics (S1)
@@ -346,14 +347,14 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 </div>
 
                 {/* 3-Way Formula Filter Segmented Control */}
-                <div className="flex items-center bg-slate-200/70 dark:bg-[#07090D] p-0.5 rounded-lg text-xs gap-0.5 border border-slate-300/40 dark:border-white/[0.06]">
+                <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md text-xs gap-0.5 border border-[var(--border-hairline)]">
                   <button
                     type="button"
                     onClick={() => setMathFilter('all')}
-                    className={`flex-1 py-1 px-1.5 rounded-md font-bold text-center transition-all truncate text-[11px] ${
+                    className={`flex-1 py-1 px-1.5 rounded font-semibold text-center transition-colors truncate text-[11px] ${
                       mathFilter === 'all'
-                        ? 'bg-white dark:bg-white/[0.08] text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-white/10'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     All Formulae
@@ -361,25 +362,25 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setMathFilter('in_booklet')}
-                    className={`flex-1 py-1 px-1.5 rounded-md font-bold text-center transition-all truncate text-[11px] flex items-center justify-center gap-1 ${
+                    className={`flex-1 py-1 px-1.5 rounded font-semibold text-center transition-colors truncate text-[11px] flex items-center justify-center gap-1 ${
                       mathFilter === 'in_booklet'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
                         : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10'
                     }`}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                     <span className="truncate">In Yellow Booklet</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setMathFilter('must_memorise')}
-                    className={`flex-1 py-1 px-1.5 rounded-md font-bold text-center transition-all truncate text-[11px] flex items-center justify-center gap-1 ${
+                    className={`flex-1 py-1 px-1.5 rounded font-semibold text-center transition-colors truncate text-[11px] flex items-center justify-center gap-1 ${
                       mathFilter === 'must_memorise'
-                        ? 'bg-amber-600 text-white shadow-xs'
+                        ? 'bg-amber-600 text-white'
                         : 'text-amber-700 dark:text-amber-400 hover:bg-amber-500/10'
                     }`}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
                     <span className="truncate">Must Memorise</span>
                   </button>
                 </div>
@@ -389,10 +390,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setChemistryTab('periodic_table')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     chemistryTab === 'periodic_table'
-                      ? 'bg-cyan-50 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] text-[#C2410C] dark:text-[#FB923C] border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   Periodic Table
@@ -400,10 +401,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setChemistryTab('constants_indicators')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     chemistryTab === 'constants_indicators'
-                      ? 'bg-cyan-50 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] text-[#C2410C] dark:text-[#FB923C] border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   Constants
@@ -411,10 +412,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setChemistryTab('spectroscopy')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     chemistryTab === 'spectroscopy'
-                      ? 'bg-cyan-50 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] text-[#C2410C] dark:text-[#FB923C] border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   IR &amp; NMR
@@ -422,10 +423,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setChemistryTab('redox')}
-                  className={`py-1.5 px-1 rounded-lg font-semibold text-center truncate transition-all ${
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
                     chemistryTab === 'redox'
-                      ? 'bg-cyan-50 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-400/40 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04]'
+                      ? 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] text-[#C2410C] dark:text-[#FB923C] border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]'
+                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
                   }`}
                 >
                   Redox (E°)
@@ -436,7 +437,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
         </div>
 
         {/* Drawer Body Scroll Area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[var(--bg-paper)]">
           {subject === 'physics' && (
             <PhysicsReference
               physicsTab={physicsTab}

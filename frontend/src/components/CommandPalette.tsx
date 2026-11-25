@@ -15,11 +15,11 @@ import {
   Eye,
   CornerDownLeft,
   Layers,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { AppView, QuestionItem, Subject } from '../types';
 import { useTheme } from '../context/ThemeContext';
+import { CANONICAL_SUBJECT_THEMES } from '../utils/subjectTheme';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -234,7 +234,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Units 1–6 (WCH11–WCH16) • 5,712 Questions',
         category: 'Subject Switching',
         keywords: 'switch chemistry wch11 wch12 wch13 wch14 wch15 wch16 organic inorganic',
-        icon: <FlaskConical className="w-4 h-4 text-cyan-400" />,
+        icon: <FlaskConical className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.chemistry.textClass}`} />,
         badge: currentView !== 'home' && activeSubject === 'chemistry' ? 'Current' : 'WCH11–16',
         subjectAccent: 'chemistry',
         action: () =>
@@ -248,7 +248,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Units 1–6 (WPH11–WPH16) • 4,136 Questions',
         category: 'Subject Switching',
         keywords: 'switch physics wph11 wph12 wph13 wph14 wph15 wph16 mechanics waves fields',
-        icon: <Atom className="w-4 h-4 text-indigo-400" />,
+        icon: <Atom className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.physics.textClass}`} />,
         badge: currentView !== 'home' && activeSubject === 'physics' ? 'Current' : 'WPH11–16',
         subjectAccent: 'physics',
         action: () =>
@@ -262,7 +262,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Pure P1–P4, Mechanics M1, Statistics S1 • 1,269 Questions',
         category: 'Subject Switching',
         keywords: 'switch mathematics maths math wma11 wma12 wma13 wma14 wme01 wst01 p1 p2 p3 p4 m1 s1',
-        icon: <Sigma className="w-4 h-4 text-amber-400" />,
+        icon: <Sigma className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.mathematics.textClass}`} />,
         badge: currentView !== 'home' && activeSubject === 'mathematics' ? 'Current' : 'P1–P4, M1, S1',
         subjectAccent: 'mathematics',
         action: () =>
@@ -278,7 +278,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: `Currently using ${theme === 'dark' ? 'Dark' : 'Light'} appearance`,
         category: 'Quick Actions',
         keywords: 'toggle theme dark light mode appearance night day',
-        icon: theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-400" />,
+        icon: theme === 'dark' ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-600" />,
         action: () => executeAndClose(toggleTheme),
       },
       {
@@ -417,7 +417,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               subtitle: `${q.subtopic || q.topic} (${q.marks}m)`,
               category: 'Questions',
               keywords: searchTarget,
-              icon: <Sparkles className="w-4 h-4" />,
+              icon: <FileText className="w-4 h-4" />,
               badge: `${q.marks}m`,
               subjectAccent: pool.subject,
               action: () => executeAndClose(() => onSelectQuestion(pool.subject, q.id)),
@@ -509,61 +509,50 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   const isMath = activeSubject === 'mathematics';
   const isPhysics = activeSubject === 'physics';
+  const subjectTheme = CANONICAL_SUBJECT_THEMES[activeSubject];
 
   const activeRowHighlight = isMath
-    ? 'bg-amber-500/15 dark:bg-amber-500/15 text-amber-900 dark:text-white border-amber-500/40 dark:border-amber-400/40 shadow-[inset_0_1px_0_0_rgba(251,191,36,0.15)]'
+    ? 'bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] text-[var(--ink-primary)] border-[#7E22CE] dark:border-[#C084FC]'
     : isPhysics
-    ? 'bg-indigo-500/15 dark:bg-indigo-500/15 text-indigo-900 dark:text-white border-indigo-500/40 dark:border-indigo-400/40 shadow-[inset_0_1px_0_0_rgba(129,140,248,0.15)]'
-    : 'bg-cyan-500/15 dark:bg-cyan-500/15 text-cyan-900 dark:text-white border-cyan-500/40 dark:border-cyan-400/40 shadow-[inset_0_1px_0_0_rgba(34,211,238,0.15)]';
+    ? 'bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] text-[var(--ink-primary)] border-[#1D4ED8] dark:border-[#60A5FA]'
+    : 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] text-[var(--ink-primary)] border-[#C2410C] dark:border-[#FB923C]';
 
   const activeIconColor = isMath
-    ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/30'
+    ? 'text-[#7E22CE] dark:text-[#C084FC] bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)]'
     : isPhysics
-    ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/15 border-indigo-500/30'
-    : 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/15 border-cyan-500/30';
-
-  const topAccentGlint = isMath
-    ? 'from-amber-500/0 via-amber-400/90 to-amber-500/0'
-    : isPhysics
-    ? 'from-indigo-500/0 via-indigo-400/90 to-indigo-500/0'
-    : 'from-cyan-500/0 via-cyan-400/90 to-cyan-500/0';
+    ? 'text-[#1D4ED8] dark:text-[#60A5FA] bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)] border-[#BFDBFE] dark:border-[rgba(96,165,250,0.35)]'
+    : 'text-[#C2410C] dark:text-[#FB923C] bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette"
-      className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-md flex items-start justify-center pt-[10vh] sm:pt-[13vh] px-3 sm:px-4 animate-in fade-in duration-150 select-none"
+      className="fixed inset-0 z-[100] bg-slate-950/50 flex items-start justify-center pt-[10vh] sm:pt-[13vh] px-3 sm:px-4 select-none"
       onClick={onClose}
       onKeyDown={handleModalKeyDown}
     >
       <div
-        className="w-full max-w-xl rounded-2xl surface-glass border border-slate-200/90 dark:border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col relative animate-in zoom-in-95 duration-150"
+        className="w-full max-w-xl rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden flex flex-col relative"
+        style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Subject Specular Glint */}
+        {/* Top Subject Accent Rule */}
         <div
-          className={`absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r ${topAccentGlint} pointer-events-none`}
+          className="h-[2px] w-full pointer-events-none shrink-0"
+          style={{ backgroundColor: 'var(--subject-accent)' }}
         />
 
         {/* Search Input Header */}
-        <div className="px-4 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center gap-3 bg-white/50 dark:bg-[#07090D]/60">
-          <Search
-            className={`w-4 h-4 shrink-0 ${
-              isMath
-                ? 'text-amber-500 dark:text-amber-400'
-                : isPhysics
-                ? 'text-indigo-500 dark:text-indigo-400'
-                : 'text-cyan-500 dark:text-cyan-400'
-            }`}
-          />
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-3 bg-[var(--bg-surface)]">
+          <Search className={`w-4 h-4 shrink-0 ${subjectTheme.textClass}`} />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command, subject, or paper code (e.g. WMA14, WCH11, WPH12)..."
-            className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
             autoComplete="off"
             spellCheck={false}
           />
@@ -574,25 +563,25 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors"
+              className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
               title="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 shrink-0">
+          <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] shrink-0">
             {groupedSections.totalCount} {groupedSections.totalCount === 1 ? 'hit' : 'hits'}
           </span>
         </div>
 
         {/* Results List */}
-        <div className="max-h-[62vh] sm:max-h-[420px] overflow-y-auto p-2 space-y-3">
+        <div className="max-h-[62vh] sm:max-h-[420px] overflow-y-auto p-2 space-y-3 bg-[var(--bg-paper)]">
           {groupedSections.sections.length === 0 ? (
             <div className="py-12 px-4 text-center">
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <p className="text-xs font-semibold text-[var(--ink-secondary)]">
                 No matching commands or papers for &ldquo;{query}&rdquo;
               </p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              <p className="text-[11px] text-[var(--ink-muted)] mt-1">
                 Try searching for paper codes like <span className="font-mono">WMA14</span>,{' '}
                 <span className="font-mono">WCH11</span>, <span className="font-mono">WPH12</span>, or views like{' '}
                 <span className="font-mono">Test Maker</span>.
@@ -601,9 +590,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           ) : (
             groupedSections.sections.map((section) => (
               <div key={section.category} className="space-y-1">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between">
+                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)] flex items-center justify-between">
                   <span>{section.category}</span>
-                  <span className="font-mono tabular-nums text-[10px] opacity-75">
+                  <span className="font-mono tabular-nums text-[10px] opacity-80">
                     {section.items.length}
                   </span>
                 </div>
@@ -619,28 +608,28 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         type="button"
                         onMouseEnter={() => setSelectedIndex(flatIndex)}
                         onClick={item.action}
-                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-left border transition-all duration-100 ${
+                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left border transition-colors ${
                           isSelected
                             ? activeRowHighlight
-                            : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]'
+                            : 'border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
+                            className={`w-7 h-7 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
                               isSelected
                                 ? activeIconColor
-                                : 'bg-slate-100 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400'
+                                : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--ink-muted)]'
                             }`}
                           >
                             {item.icon}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs font-semibold truncate flex items-center gap-2">
+                            <div className="text-xs font-semibold text-[var(--ink-primary)] truncate flex items-center gap-2">
                               <span className="truncate">{item.title}</span>
                             </div>
                             {item.subtitle && (
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              <div className="text-[11px] text-[var(--ink-muted)] truncate">
                                 {item.subtitle}
                               </div>
                             )}
@@ -649,21 +638,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           {item.badge && (
-                            <span className="text-[10px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300">
+                            <span className="text-[10px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
                               {item.badge}
                             </span>
                           )}
                           {item.shortcut && <kbd className="kbd-keycap">{item.shortcut}</kbd>}
                           {isSelected && (
-                            <CornerDownLeft
-                              className={`w-3.5 h-3.5 ml-0.5 ${
-                                isMath
-                                  ? 'text-amber-500 dark:text-amber-400'
-                                  : isPhysics
-                                  ? 'text-indigo-500 dark:text-indigo-400'
-                                  : 'text-cyan-500 dark:text-cyan-400'
-                              }`}
-                            />
+                            <CornerDownLeft className={`w-3.5 h-3.5 ml-0.5 ${subjectTheme.textClass}`} />
                           )}
                         </div>
                       </button>
@@ -676,15 +657,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Footer Hints Bar */}
-        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-white/[0.07] bg-slate-50/90 dark:bg-[#07090D]/90 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="px-4 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <kbd className="kbd-keycap">↑</kbd>
-              <kbd className="kbd-keycap">↓</kbd>
+              <kbd className="kbd-keycap">&uarr;</kbd>
+              <kbd className="kbd-keycap">&darr;</kbd>
               <span className="ml-0.5">Navigate</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="kbd-keycap">↵</kbd>
+              <kbd className="kbd-keycap">&crarr;</kbd>
               <span className="ml-0.5">Select</span>
             </span>
             <span className="inline-flex items-center gap-1">
@@ -692,7 +673,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               <span className="ml-0.5">Close</span>
             </span>
           </div>
-          <span className="hidden sm:inline font-mono tabular-nums text-[10px] text-slate-400 dark:text-slate-500">
+          <span className="hidden sm:inline font-mono tabular-nums text-[10px] text-[var(--ink-muted)]">
             Edexcel IAL Command Palette
           </span>
         </div>

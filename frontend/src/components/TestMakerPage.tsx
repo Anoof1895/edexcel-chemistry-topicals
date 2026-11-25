@@ -47,12 +47,7 @@ import { sortQuestionsLatestFirst } from './QuestionList';
 import { ImageCanvas } from './ImageCanvas';
 import { resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from '../utils/imageUrl';
 import { useProgress } from '../context/ProgressContext';
-import { SpotlightCard } from './SpotlightCard';
-import {
-  handleSpotlightMove,
-  handleSpotlightLeave,
-  getSubjectSpotlightStyle,
-} from '../utils/spotlight';
+import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
 import {
   autoGenerateExam,
   detectUnitCategory,
@@ -104,37 +99,38 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   }, [subject, questions]);
 
   const isMath = activeSubject === 'mathematics';
+  const subjectTheme = getCanonicalSubjectTheme(activeSubject);
 
   // Subject reactive color classes for modals & pills
   const accentClasses = useMemo(() => {
     switch (activeSubject) {
       case 'mathematics':
         return {
-          primary: 'amber',
-          text: 'text-amber-500 dark:text-amber-400',
-          bg: 'bg-amber-500',
-          bgLight: 'bg-amber-50 dark:bg-amber-500/15',
-          border: 'border-amber-300 dark:border-amber-500/30',
-          gradient: 'from-amber-500 to-amber-600',
+          primary: 'purple',
+          text: 'text-[#7E22CE] dark:text-[#C084FC]',
+          bg: 'bg-[#7E22CE] dark:bg-[#9333EA]',
+          bgLight: 'bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)]',
+          border: 'border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)]',
+          gradient: '',
         };
       case 'physics':
         return {
-          primary: 'indigo',
-          text: 'text-indigo-500 dark:text-indigo-400',
-          bg: 'bg-indigo-500',
-          bgLight: 'bg-indigo-50 dark:bg-indigo-500/15',
-          border: 'border-indigo-300 dark:border-indigo-500/30',
-          gradient: 'from-indigo-500 to-indigo-600',
+          primary: 'blue',
+          text: 'text-[#1D4ED8] dark:text-[#60A5FA]',
+          bg: 'bg-[#1D4ED8] dark:bg-[#2563EB]',
+          bgLight: 'bg-[#EFF6FF] dark:bg-[rgba(59,130,246,0.16)]',
+          border: 'border-[#BFDBFE] dark:border-[rgba(96,165,250,0.35)]',
+          gradient: '',
         };
       case 'chemistry':
       default:
         return {
-          primary: 'cyan',
-          text: 'text-cyan-500 dark:text-cyan-400',
-          bg: 'bg-cyan-500',
-          bgLight: 'bg-cyan-50 dark:bg-cyan-500/15',
-          border: 'border-cyan-300 dark:border-cyan-500/30',
-          gradient: 'from-cyan-500 to-cyan-600',
+          primary: 'orange',
+          text: 'text-[#C2410C] dark:text-[#FB923C]',
+          bg: 'bg-[#C2410C] dark:bg-[#EA580C]',
+          bgLight: 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)]',
+          border: 'border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]',
+          gradient: '',
         };
     }
   }, [activeSubject]);
@@ -976,19 +972,19 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden bg-slate-50 dark:bg-dark-950 text-slate-800 dark:text-slate-100 select-none relative transition-colors">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none relative transition-colors">
       {/* ===================================================================== */}
       {/* MOBILE/TABLET TOP TAB BAR: [ Pool ] | [ Preview ] | [ Cart ] (< 1024px) */}
       {/* ===================================================================== */}
-      <div className="flex lg:hidden items-center justify-center p-2 bg-white dark:bg-dark-900 border-b border-slate-200 dark:border-dark-800 shrink-0">
-        <div className="grid grid-cols-3 w-full max-w-lg bg-slate-100 dark:bg-dark-850 p-1 rounded-xl border border-slate-200 dark:border-dark-750 gap-1">
+      <div className="flex lg:hidden items-center justify-center p-2 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] shrink-0">
+        <div className="grid grid-cols-3 w-full max-w-lg bg-[var(--bg-inset)] p-1 rounded-lg border border-[var(--border-hairline)] gap-1">
           <button
             type="button"
             onClick={() => setMobileTab('pool')}
-            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all px-2 ${
+            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors px-2 ${
               mobileTab === 'pool'
-                ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
             }`}
           >
             <Search className="w-3.5 h-3.5 shrink-0" />
@@ -997,10 +993,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           <button
             type="button"
             onClick={() => setMobileTab('preview')}
-            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all px-2 ${
+            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors px-2 ${
               mobileTab === 'preview'
-                ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
             }`}
           >
             <Eye className="w-3.5 h-3.5 shrink-0" />
@@ -1011,15 +1007,15 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           <button
             type="button"
             onClick={() => setMobileTab('cart')}
-            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all px-2 ${
+            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors px-2 ${
               mobileTab === 'cart'
-                ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
             }`}
           >
             <FileText className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">
-              Cart ({cartQuestionIds.length} · {totalCartMarks}m)
+              Cart ({cartQuestionIds.length} &middot; {totalCartMarks}m)
             </span>
           </button>
         </div>
@@ -1030,32 +1026,32 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       {/* ========================================================================= */}
       <aside
         className={`
-          border-r border-slate-200 dark:border-dark-800 bg-white/95 lg:bg-slate-50/70 dark:bg-dark-900/80 flex flex-col shrink-0 overflow-hidden
+          border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col shrink-0 overflow-hidden
           w-full lg:w-[340px] lg:min-w-[320px] xl:w-[360px]
           ${mobileTab === 'pool' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'}
         `}
       >
         {/* Filter Controls Header */}
-        <div className="p-3 sm:p-3.5 border-b border-slate-200 dark:border-dark-800 bg-white dark:bg-dark-900 space-y-2.5 relative z-30">
+        <div className="p-3 sm:p-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5 relative z-30">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)] flex items-center gap-1.5">
+              <Search className={`w-3.5 h-3.5 ${subjectTheme.textClass}`} />
               Question Search
             </span>
-            <span className="text-[11px] text-cyan-600 dark:text-cyan-400 font-mono font-semibold">
+            <span className={`text-[11px] ${subjectTheme.textClass} font-mono font-semibold tabular-nums`}>
               {filteredPool.length} found
             </span>
           </div>
 
           {/* Row 1: Search Input */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
             <input
               type="text"
               placeholder="Search topic, question, or year..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-dark-750 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition-colors"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md pl-8 pr-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
             />
           </div>
 
@@ -1065,13 +1061,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               <FilterMultiSelect
                 labelSingular="Unit"
                 labelPlural="Units"
-                icon={<Layers className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />}
+                icon={<Layers className={`w-3 h-3 ${subjectTheme.textClass} shrink-0`} />}
                 options={unitOptions}
                 selectedValues={filters.selectedUnits}
                 onChange={(units) => {
                   setFilters((prev) => ({ ...prev, selectedUnits: units }));
                   setCurrentPage(1);
                 }}
+                activeSubject={activeSubject}
                 fullWidth
               />
             </div>
@@ -1105,13 +1102,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             <FilterMultiSelect
               labelSingular="Year"
               labelPlural="Years"
-              icon={<Calendar className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />}
+              icon={<Calendar className={`w-3 h-3 ${subjectTheme.textClass} shrink-0`} />}
               options={yearOptions}
               selectedValues={filters.selectedYears}
               onChange={(years) => {
                 setFilters((prev) => ({ ...prev, selectedYears: years }));
                 setCurrentPage(1);
               }}
+              activeSubject={activeSubject}
               badgeFontMono
               fullWidth
             />
@@ -1119,13 +1117,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             <FilterMultiSelect
               labelSingular="Series"
               labelPlural="Series"
-              icon={<Calendar className="w-3 h-3 text-cyan-600 dark:text-cyan-400 shrink-0" />}
+              icon={<Calendar className={`w-3 h-3 ${subjectTheme.textClass} shrink-0`} />}
               options={seriesOptions}
               selectedValues={filters.selectedSeries}
               onChange={(series) => {
                 setFilters((prev) => ({ ...prev, selectedSeries: series }));
                 setCurrentPage(1);
               }}
+              activeSubject={activeSubject}
               showSearch={false}
               fullWidth
               align="right"
@@ -1133,11 +1132,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           </div>
 
           {/* Row 4: Dedicated Question Type & Marks Filter Rows */}
-          <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-dark-800/80">
+          <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
             {/* Line A: Question Type Segmented Switch & Reset */}
             <div className="flex items-center justify-between gap-2">
               {!isMath && (
-                <div className="grid grid-cols-3 bg-slate-100 dark:bg-dark-800 p-0.5 rounded-lg text-xs font-medium flex-1">
+                <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs font-medium flex-1">
                   {(['all', 'mcq', 'theory'] as const).map((t) => (
                     <button
                       key={t}
@@ -1146,10 +1145,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         setFilters((prev) => ({ ...prev, questionType: t }));
                         setCurrentPage(1);
                       }}
-                      className={`py-1 rounded-md capitalize text-center text-xs transition-all ${
+                      className={`py-1 rounded capitalize text-center text-xs transition-colors ${
                         filters.questionType === t
-                          ? 'bg-cyan-600 text-white font-bold shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                       }`}
                     >
                       {t}
@@ -1177,7 +1176,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   setCurrentPage(1);
                 }}
                 title="Reset Search Filters"
-                className={`p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-dark-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 transition-colors shrink-0 ${
+                className={`p-1.5 rounded-md hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0 ${
                   isMath ? 'ml-auto' : ''
                 }`}
               >
@@ -1186,7 +1185,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             </div>
 
             {/* Line B: Marks Filter Pills Evenly Spaced */}
-            <div className="grid grid-cols-5 gap-1 bg-slate-100 dark:bg-dark-800 p-0.5 rounded-lg text-xs">
+            <div className="grid grid-cols-5 gap-1 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
               {(isMath
                 ? (['all', '1-4m', '5-7m', '8-10m', '11m+'] as const)
                 : (['all', '1m', '2-3m', '4-5m', '6m+'] as const)
@@ -1198,10 +1197,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     setMarksFilter(m);
                     setCurrentPage(1);
                   }}
-                  className={`py-1 rounded-md text-center text-xs font-medium transition-all ${
+                  className={`py-1 rounded text-center text-xs font-medium transition-colors font-mono tabular-nums ${
                     marksFilter === m
-                      ? 'bg-cyan-600 dark:bg-cyan-500 text-white font-bold shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {m === 'all' ? 'All m' : m}
@@ -1212,12 +1211,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         </div>
 
         {/* Filtered Questions List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-1.5 pb-20 lg:pb-2">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-1.5 pb-20 lg:pb-2 bg-[var(--bg-paper)]">
           {pagedQuestions.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 dark:text-slate-500">
-              <AlertCircle className="w-6 h-6 mx-auto mb-2 text-slate-400 dark:text-slate-600" />
-              <p className="text-xs">No matching questions found.</p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-600 mt-1">
+            <div className="p-8 text-center text-[var(--ink-muted)]">
+              <AlertCircle className="w-6 h-6 mx-auto mb-2 text-[var(--ink-muted)]" />
+              <p className="text-xs font-medium text-[var(--ink-secondary)]">No matching questions found.</p>
+              <p className="text-[11px] text-[var(--ink-muted)] mt-1">
                 Try relaxing your search or unit filters.
               </p>
             </div>
@@ -1227,33 +1226,31 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               const isInCart = cartQuestionIds.includes(q.id);
               const qType = getQuestionType(q);
               const qSubject = getQuestionSubject(q);
+              const qTheme = getCanonicalSubjectTheme(qSubject);
 
               return (
                 <div
                   key={q.id}
-                  onPointerMove={handleSpotlightMove}
-                  onPointerLeave={handleSpotlightLeave}
-                  style={getSubjectSpotlightStyle(qSubject, 280)}
                   onClick={() => {
                     setPreviewQuestionId(q.id);
                   }}
-                  className={`spotlight-surface min-w-0 overflow-hidden p-3 rounded-xl cursor-pointer transition-all border-y border-r border-l-4 ${
+                  className={`min-w-0 overflow-hidden p-3 rounded-lg cursor-pointer transition-colors border-y border-r border-l-[3px] ${
                     isSelected
-                      ? 'bg-cyan-50/70 dark:bg-[#0D131F] border-y-cyan-400/70 border-r-cyan-400/70 dark:border-y-cyan-500/40 dark:border-r-cyan-500/40 border-l-cyan-500 dark:border-l-cyan-400 shadow-sm dark:shadow-[0_4px_20px_rgba(6,182,212,0.12),inset_0_1px_0_0_rgba(255,255,255,0.1)]'
+                      ? qTheme.selectedCardClass
                       : isInCart
-                      ? 'bg-emerald-50/30 dark:bg-emerald-950/10 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 border-y-emerald-200/80 border-r-emerald-200/80 dark:border-y-emerald-500/20 dark:border-r-emerald-500/20 border-l-emerald-500 dark:border-l-emerald-400'
-                      : 'bg-white dark:bg-[#0B0E16]/75 hover:bg-slate-50 dark:hover:bg-white/[0.03] border-y-slate-200/80 border-r-slate-200/80 dark:border-y-white/[0.06] dark:border-r-white/[0.06] border-l-transparent hover:border-y-slate-300 hover:border-r-slate-300 dark:hover:border-y-white/12 dark:hover:border-r-white/12 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]'
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border-y-emerald-200 border-r-emerald-200 dark:border-y-emerald-800/60 dark:border-r-emerald-800/60 border-l-emerald-600 dark:border-l-emerald-400'
+                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-y-[var(--border-hairline)] border-r-[var(--border-hairline)] border-l-transparent hover:border-y-[var(--border-strong)] hover:border-r-[var(--border-strong)]'
                   }`}
                 >
-                  <div className="relative z-10 flex items-center justify-between gap-2 mb-1.5">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-mono tabular-nums font-bold text-xs text-cyan-700 dark:text-cyan-300">
+                      <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass}`}>
                         Q{q.questionNumber}
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
                         {q.marks}m
                       </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                      <span className="text-[10px] text-[var(--ink-muted)] font-mono">
                         {q.unit}
                       </span>
                     </div>
@@ -1267,7 +1264,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                           setPreviewQuestionId(q.id);
                           setMobileTab('preview');
                         }}
-                        className="lg:hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-dark-750 dark:hover:bg-dark-700 text-cyan-700 dark:text-cyan-300 text-[10px] font-semibold border border-slate-200 dark:border-dark-700"
+                        className={`lg:hidden px-2 py-1 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] ${qTheme.textClass} text-[10px] font-semibold border border-[var(--border-hairline)]`}
                         title="View Diagram"
                       >
                         Inspect
@@ -1285,10 +1282,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                           }
                         }}
                         title={isInCart ? 'Remove from test' : 'Add to test'}
-                        className={`flex items-center justify-center gap-1 min-h-[36px] sm:min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 ${
+                        className={`flex items-center justify-center gap-1 min-h-[36px] sm:min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                           isInCart
-                            ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-500/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18)]'
-                            : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-gradient-to-b hover:from-cyan-500 hover:to-cyan-600 hover:text-white hover:border-cyan-400/50 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 hover:bg-emerald-100 dark:hover:bg-emerald-950/50'
+                            : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] hover:bg-[var(--action-primary-bg)] hover:text-[var(--action-primary-fg)] hover:border-[var(--action-primary-bg)]'
                         }`}
                       >
                         {isInCart ? (
@@ -1306,14 +1303,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     </div>
                   </div>
 
-                  <p className="relative z-10 text-[11px] text-slate-800 dark:text-slate-300 truncate font-medium">
+                  <p className="text-[11px] text-[var(--ink-primary)] truncate font-medium">
                     {q.mainSubtopic || q.subtopic || q.topic}
                   </p>
-                  <p className="relative z-10 text-[10px] text-slate-500 mt-0.5 truncate tabular-nums">
+                  <p className="text-[10px] text-[var(--ink-muted)] mt-0.5 truncate tabular-nums">
                     {q.series && q.year && q.series.includes(String(q.year))
                       ? q.series
                       : `${q.series || q.session} ${q.year}`}{' '}
-                    • {qType === 'mcq' ? 'Section A' : 'Theory'}
+                    &middot; {qType === 'mcq' ? 'Section A' : 'Theory'}
                   </p>
                 </div>
               );
@@ -1323,21 +1320,21 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="h-10 px-3 border-t border-slate-200 dark:border-dark-800 bg-white dark:bg-dark-900 flex items-center justify-between shrink-0 text-xs text-slate-500 dark:text-slate-400">
+          <div className="h-10 px-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 text-xs text-[var(--ink-muted)]">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage <= 1}
-              className="p-1 rounded hover:bg-slate-100 dark:hover:bg-dark-800 disabled:opacity-30 disabled:pointer-events-none"
+              className="p-1 rounded hover:bg-[var(--bg-subtle)] disabled:opacity-30 disabled:pointer-events-none"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="font-mono text-[11px]">
+            <span className="font-mono text-[11px] tabular-nums">
               Page {currentPage} of {totalPages}
             </span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage >= totalPages}
-              className="p-1 rounded hover:bg-slate-100 dark:hover:bg-dark-800 disabled:opacity-30 disabled:pointer-events-none"
+              className="p-1 rounded hover:bg-[var(--bg-subtle)] disabled:opacity-30 disabled:pointer-events-none"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1350,33 +1347,33 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       {/* ========================================================================= */}
       <main
         className={`
-          flex-1 min-h-0 min-w-0 flex flex-col h-full bg-slate-100/50 dark:bg-dark-950 overflow-hidden border-r border-slate-200 dark:border-dark-800
+          flex-1 min-h-0 min-w-0 flex flex-col h-full bg-[var(--bg-paper)] overflow-hidden border-r border-[var(--border-hairline)]
           w-full
           ${mobileTab === 'preview' ? 'flex' : 'hidden lg:flex'}
         `}
       >
         {/* Preview Header Bar */}
-        <div className="h-14 px-3 sm:px-5 border-b border-slate-200 dark:border-dark-800 bg-white/90 dark:bg-dark-900/90 flex items-center justify-between shrink-0 gap-2 min-w-0">
+        <div className="h-12 px-3 sm:px-5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 gap-2 min-w-0">
           {activePreviewQuestion ? (
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
               {/* Back to Pool Button on Mobile/Tablet (< 1024px) */}
               <button
                 type="button"
                 onClick={() => setMobileTab('pool')}
-                className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-dark-700 text-xs font-semibold text-cyan-700 dark:text-cyan-300 shrink-0"
+                className={`lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-semibold ${subjectTheme.textClass} shrink-0`}
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Pool</span>
               </button>
 
-              {/* Prev / Next question navigation with [← / →] hotkey hint */}
+              {/* Prev / Next question navigation */}
               <div className="hidden sm:flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={goToPrevQuestion}
                   disabled={filteredPool.length <= 1}
                   title="Previous question (←, ↑, J)"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-700 hover:bg-slate-100 dark:hover:bg-dark-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-all active:scale-95"
+                  className="w-7 h-7 flex items-center justify-center rounded-md border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -1385,28 +1382,28 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   onClick={goToNextQuestion}
                   disabled={filteredPool.length <= 1}
                   title="Next question (→, ↓, K)"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 dark:border-dark-700 hover:bg-slate-100 dark:hover:bg-dark-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-all active:scale-95"
+                  className="w-7 h-7 flex items-center justify-center rounded-md border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <span className="font-mono font-bold text-sm text-cyan-700 dark:text-cyan-300 shrink-0">
+              <span className={`font-mono tabular-nums font-bold text-sm ${subjectTheme.textClass} shrink-0`}>
                 Q{activePreviewQuestion.questionNumber}
               </span>
-              <span className="text-slate-300 dark:text-dark-600 hidden sm:inline">•</span>
+              <span className="text-[var(--border-strong)] hidden sm:inline">/</span>
               <div className="flex items-center gap-2 text-xs min-w-0 overflow-hidden">
-                <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] font-mono tabular-nums font-semibold shrink-0">
                   {activePreviewQuestion.marks}m
                 </span>
-                <span className="text-slate-700 dark:text-slate-300 font-medium truncate hidden sm:inline">
-                  {activePreviewQuestion.unit} /{' '}
+                <span className="text-[var(--ink-secondary)] font-medium truncate hidden sm:inline">
+                  {activePreviewQuestion.unit} &middot;{' '}
                   {activePreviewQuestion.mainSubtopic || activePreviewQuestion.subtopic || activePreviewQuestion.topic}
                 </span>
               </div>
             </div>
           ) : (
-            <span className="text-xs text-slate-400 dark:text-slate-500">
+            <span className="text-xs text-[var(--ink-muted)]">
               No question selected for preview
             </span>
           )}
@@ -1414,14 +1411,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           {/* Preview Controls & Add/Remove Action */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* View Mode Toggle: Question / Split / MS */}
-            <div className="flex items-center bg-slate-100 dark:bg-dark-850 p-0.5 rounded-lg border border-slate-200 dark:border-dark-750 text-xs">
+            <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)] text-xs">
               <button
                 type="button"
                 onClick={() => setPreviewTab('question')}
-                className={`px-2 py-1 rounded transition-all font-medium ${
+                className={`px-2 py-1 rounded transition-colors font-medium ${
                   previewTab === 'question'
-                    ? 'bg-cyan-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 Question
@@ -1430,10 +1427,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 type="button"
                 onClick={() => setPreviewTab('split')}
                 title="Split View — stacks vertically on narrow screens, side-by-side on wide screens (Space)"
-                className={`px-2.5 py-1 rounded transition-all font-medium ${
+                className={`px-2.5 py-1 rounded transition-colors font-medium ${
                   previewTab === 'split'
-                    ? 'bg-cyan-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 Split
@@ -1441,10 +1438,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               <button
                 type="button"
                 onClick={() => setPreviewTab('ms')}
-                className={`px-2 py-1 rounded transition-all font-medium ${
+                className={`px-2 py-1 rounded transition-colors font-medium ${
                   previewTab === 'ms'
-                    ? 'bg-cyan-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 Answers
@@ -1456,10 +1453,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               <button
                 type="button"
                 onClick={handleToggleCartActive}
-                className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold shadow-md transition-all ${
+                className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                   cartQuestionIds.includes(activePreviewQuestion.id)
-                    ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 hover:bg-rose-100 dark:hover:bg-rose-500/30'
-                    : 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white border border-cyan-400/40 hover:brightness-110 shadow-cyan-900/10 dark:shadow-cyan-950/40'
+                    ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60 hover:bg-rose-100 dark:hover:bg-rose-950/50'
+                    : 'bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)]'
                 }`}
               >
                 {cartQuestionIds.includes(activePreviewQuestion.id) ? (
@@ -1492,7 +1489,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 <div
                   className={`flex flex-col min-w-0 ${
                     previewTab === 'split'
-                      ? 'min-h-[420px] flex-1 2xl:min-h-0 2xl:h-full overflow-hidden border-b 2xl:border-b-0 2xl:border-r border-slate-200 dark:border-dark-800'
+                      ? 'min-h-[420px] flex-1 2xl:min-h-0 2xl:h-full overflow-hidden border-b 2xl:border-b-0 2xl:border-r border-[var(--border-hairline)]'
                       : 'flex-1 h-full overflow-hidden'
                   }`}
                 >
@@ -1500,7 +1497,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     src={resolveQuestionImageUrl(activePreviewQuestion)}
                     title={`Question ${activePreviewQuestion.questionNumber}`}
                     badgeText={`${activePreviewQuestion.marks}m`}
-                    badgeColor="cyan"
+                    badgeColor={subjectTheme.badgeColor}
                     activeSubject={activeSubject}
                     placeholderTitle="Question crop missing"
                     enableAnnotation={true}
@@ -1530,7 +1527,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               )}
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-slate-400 dark:text-slate-500 text-xs">
+            <div className="flex-1 flex items-center justify-center text-[var(--ink-muted)] text-xs">
               Select any question on the left to preview.
             </div>
           )}
@@ -1544,12 +1541,13 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         <button
           type="button"
           onClick={() => setIsCartDrawerOpen(true)}
-          className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold text-xs shadow-2xl shadow-cyan-950/40 border border-cyan-400/40 hover:scale-105 active:scale-95 transition-all select-none"
+          className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs border border-[var(--border-strong)] transition-colors select-none"
+          style={{ boxShadow: 'var(--shadow-popover)' }}
           title="Open Exam Cart"
         >
-          <FileText className="w-4 h-4 text-cyan-200" />
+          <FileText className="w-4 h-4" />
           <span>Exam Cart ({cartQuestionIds.length})</span>
-          <span className="px-2 py-0.5 rounded-full bg-amber-400 text-dark-950 font-bold font-mono text-[11px]">
+          <span className="px-2 py-0.5 rounded-full bg-white/15 font-bold font-mono tabular-nums text-[11px]">
             {totalCartMarks}m
           </span>
         </button>
@@ -1558,7 +1556,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       {/* Tablet/Laptop Backdrop for Cart Drawer (1024px - 1279px) */}
       {isCartDrawerOpen && mobileTab !== 'cart' && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 dark:bg-black/70 backdrop-blur-sm hidden lg:block xl:hidden animate-in fade-in duration-150"
+          className="fixed inset-0 z-40 bg-slate-950/50 hidden lg:block xl:hidden"
           onClick={() => setIsCartDrawerOpen(false)}
         />
       )}
@@ -1568,22 +1566,23 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       {/* ========================================================================= */}
       <aside
         className={`
-          bg-white dark:bg-dark-900 flex flex-col shrink-0 overflow-hidden transition-transform duration-200
+          bg-[var(--bg-surface)] flex flex-col shrink-0 overflow-hidden transition-transform duration-200
           ${
             mobileTab === 'cart'
               ? 'flex flex-1 w-full relative z-20'
               : isCartDrawerOpen
-              ? 'fixed inset-y-0 right-0 z-50 flex w-full sm:w-[26rem] border-l border-slate-200 dark:border-dark-750 shadow-2xl translate-x-0'
+              ? 'fixed inset-y-0 right-0 z-50 flex w-full sm:w-[26rem] border-l border-[var(--border-hairline)] translate-x-0'
               : 'fixed inset-y-0 right-0 z-50 hidden w-full sm:w-[26rem] translate-x-full'
           }
-          xl:static xl:flex xl:w-80 2xl:w-96 xl:z-auto xl:border-l xl:border-slate-200 xl:dark:border-dark-800 xl:shadow-none xl:translate-x-0
+          xl:static xl:flex xl:w-80 2xl:w-96 xl:z-auto xl:border-l xl:border-[var(--border-hairline)] xl:translate-x-0
         `}
+        style={isCartDrawerOpen && mobileTab !== 'cart' ? { boxShadow: 'var(--shadow-popover)' } : undefined}
       >
         {/* Cart Header */}
-        <div className="p-3 border-b border-slate-200 dark:border-dark-800 bg-slate-50 dark:bg-dark-850 space-y-2 shrink-0 max-h-[52%] overflow-y-auto">
+        <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0 max-h-[54%] overflow-y-auto">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)] flex items-center gap-2">
+              <FileText className={`w-4 h-4 ${subjectTheme.textClass}`} />
               Custom Exam Cart
             </h3>
             <div className="flex items-center gap-2">
@@ -1593,14 +1592,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     type="button"
                     onClick={handleShuffleCart}
                     title="Shuffle questions order"
-                    className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-dark-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                    className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
                   >
                     <Shuffle className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={handleClearCartWithUndo}
-                    className="text-[11px] text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 font-medium transition-colors"
+                    className="text-[11px] text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 font-medium transition-colors"
                     title="Remove all questions"
                   >
                     Clear All
@@ -1616,7 +1615,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     setMobileTab('preview');
                   }
                 }}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-dark-800 xl:hidden transition-colors"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] xl:hidden transition-colors"
                 title="Close Exam Cart"
               >
                 <X className="w-4 h-4" />
@@ -1632,50 +1631,48 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               onChange={(e) => onSetTestTitle(e.target.value)}
               placeholder="Exam Title (e.g. Unit 4 Kinetics & Equilibria Test)"
               aria-label="Exam Title"
-              className="w-full bg-white dark:bg-dark-800 border border-slate-200 dark:border-dark-750 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 font-medium placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition-colors"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 text-xs text-[var(--ink-primary)] font-medium placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
             />
           </div>
 
-          {/* Unified Monochrome Metallic Telemetry Console Ribbon */}
-          <div
-            onPointerMove={handleSpotlightMove}
-            onPointerLeave={handleSpotlightLeave}
-            style={getSubjectSpotlightStyle(subject, 300)}
-            className="spotlight-surface rounded-xl bg-white dark:bg-[#0B0F19]/90 border border-slate-200/80 dark:border-white/[0.08] shadow-sm dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden"
-          >
-            <div className="relative z-10 grid grid-cols-3 divide-x divide-slate-200/70 dark:divide-white/[0.06]">
+          {/* Editorial Telemetry Console Ribbon */}
+          <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] overflow-hidden">
+            <div className="grid grid-cols-3 divide-x divide-[var(--border-hairline)]">
               <div className="py-1.5 px-2 flex flex-col items-center justify-center text-center">
                 <div className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--subject-accent)' }}
+                  />
+                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     Questions
                   </span>
                 </div>
-                <div className="text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
+                <div className="text-sm font-bold text-[var(--ink-primary)] font-mono tabular-nums tracking-tight">
                   {cartQuestions.length}
                 </div>
               </div>
 
               <div className="py-1.5 px-2 flex flex-col items-center justify-center text-center">
                 <div className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     Total Marks
                   </span>
                 </div>
-                <div className="text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
+                <div className="text-sm font-bold text-[var(--ink-primary)] font-mono tabular-nums tracking-tight">
                   {totalCartMarks}
                 </div>
               </div>
 
               <div className="py-1.5 px-2 flex flex-col items-center justify-center text-center">
                 <div className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     Est. Time
                   </span>
                 </div>
-                <div className="text-sm font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
+                <div className="text-sm font-bold text-[var(--ink-primary)] font-mono tabular-nums tracking-tight">
                   {formatDuration(targetTimeMinutes)}
                 </div>
               </div>
@@ -1683,49 +1680,39 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           </div>
 
           {/* Smart Auto-Generate Mock Exam Panel */}
-          <SpotlightCard
-            spotlightColor="rgba(245, 158, 11, 0.11)"
-            borderGlowColor="rgba(251, 191, 36, 0.45)"
-            spotlightSize={360}
-            className="rounded-xl bg-white dark:bg-[#0D111C]/90 p-2.5 transition-all border border-amber-500/30 dark:border-amber-500/25 shadow-sm dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
-          >
-            {/* Top Specular Laser Line */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 inset-x-6 h-[1px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent"
-            />
+          <div className="rounded-lg bg-[var(--bg-inset)] p-2.5 border border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => setIsSmartGenerateOpen(!isSmartGenerateOpen)}
               className="w-full flex items-center justify-between text-left focus:outline-none"
             >
               <div className="flex items-center gap-1.5">
-                <span className="p-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shadow-sm">
-                  <Zap className="w-3.5 h-3.5 fill-current" />
+                <span className={`p-1 rounded ${accentClasses.bgLight} ${accentClasses.text} border ${accentClasses.border}`}>
+                  <Zap className="w-3.5 h-3.5" />
                 </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+                <span className="text-xs font-semibold text-[var(--ink-primary)] tracking-tight">
                   Smart Auto-Generate
                 </span>
                 {lastGeneratedInfo && (
-                  <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/50">
+                  <span className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded ${accentClasses.bgLight} ${accentClasses.text} border ${accentClasses.border}`}>
                     {lastGeneratedInfo}
                   </span>
                 )}
               </div>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                className={`w-3.5 h-3.5 text-[var(--ink-muted)] transition-transform duration-150 ${
                   isSmartGenerateOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
             {isSmartGenerateOpen && (
-              <div className="mt-2.5 space-y-2 pt-2 border-t border-slate-200/60 dark:border-white/[0.06]">
+              <div className="mt-2.5 space-y-2 pt-2 border-t border-[var(--border-hairline)]">
                 {/* Target Marks Presets */}
                 <div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium mb-1">
+                  <div className="flex items-center justify-between text-[10px] text-[var(--ink-muted)] font-medium mb-1">
                     <span>Target Paper Marks</span>
-                    <span className="font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
+                    <span className={`font-mono tabular-nums font-semibold ${accentClasses.text}`}>
                       {targetMarks} marks
                     </span>
                   </div>
@@ -1748,10 +1735,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         key={preset.marks}
                         type="button"
                         onClick={() => setTargetMarks(preset.marks)}
-                        className={`py-1.5 px-1 rounded-xl text-center transition-all border duration-150 active:scale-[0.98] ${
+                        className={`py-1.5 px-1 rounded-md text-center transition-colors border ${
                           targetMarks === preset.marks
-                            ? 'bg-amber-600 text-white font-bold border-amber-500 shadow-md shadow-amber-600/30 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]'
-                            : 'bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-200/70 dark:hover:bg-white/[0.08] hover:border-slate-300 dark:hover:border-white/15'
+                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="text-[11px] font-mono tabular-nums font-bold leading-tight">
@@ -1760,8 +1747,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         <div
                           className={`text-[8.5px] leading-tight truncate mt-0.5 ${
                             targetMarks === preset.marks
-                              ? 'text-amber-100'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'opacity-80'
+                              : 'text-[var(--ink-muted)]'
                           }`}
                         >
                           {preset.desc}
@@ -1774,9 +1761,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 {/* Exam Structure Selector (Chemistry & Physics only) */}
                 {!isMath && (
                   <div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium mb-1">
+                    <div className="flex items-center justify-between text-[10px] text-[var(--ink-muted)] font-medium mb-1">
                       <span>Exam Structure</span>
-                      <span className="text-[9px] text-slate-400">
+                      <span className="text-[9px] text-[var(--ink-muted)] font-mono">
                         {examStructure === 'authentic'
                           ? 'Section A + B/C'
                           : examStructure === 'theory_only'
@@ -1796,10 +1783,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                           key={struct.id}
                           type="button"
                           onClick={() => setExamStructure(struct.id)}
-                          className={`py-1 px-1 text-[10px] rounded text-center font-medium transition-all border ${
+                          className={`py-1 px-1 text-[10px] rounded text-center font-medium transition-colors border ${
                             examStructure === struct.id
-                              ? 'bg-amber-500 text-white font-semibold border-amber-600 shadow-sm'
-                              : 'bg-white/80 dark:bg-dark-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-750 hover:bg-amber-50 dark:hover:bg-dark-750'
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
+                              : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                           }`}
                         >
                           {struct.label}
@@ -1811,7 +1798,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
                 {/* Selection Modes */}
                 <div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mb-1">
+                  <div className="text-[10px] text-[var(--ink-muted)] font-medium mb-1">
                     Selection Mode
                   </div>
                   <div className="grid grid-cols-3 gap-1">
@@ -1826,10 +1813,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         key={mode.id}
                         type="button"
                         onClick={() => setGenerateMode(mode.id)}
-                        className={`py-1 px-1 text-[10px] rounded text-center font-medium transition-all border ${
+                        className={`py-1 px-1 text-[10px] rounded text-center font-medium transition-colors border ${
                           generateMode === mode.id
-                            ? 'bg-cyan-500 text-white font-semibold border-cyan-600 shadow-sm'
-                            : 'bg-white/80 dark:bg-dark-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-dark-750 hover:bg-cyan-50 dark:hover:bg-dark-750'
+                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         {mode.label}
@@ -1847,16 +1834,16 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         ? handleFillRemaining
                         : handleSmartGenerate
                     }
-                    className="group/gen flex-1 py-2 px-3 rounded-xl bg-gradient-to-b from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 border border-amber-400/50 shadow-[0_8px_20px_-4px_rgba(245,158,11,0.45),inset_0_1px_0_0_rgba(255,255,255,0.35)] transition-all active:scale-[0.98]"
+                    className="flex-1 py-2 px-3 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {totalCartMarks < targetMarks && totalCartMarks > 0 ? (
                       <>
-                        <Sparkles className="w-3.5 h-3.5 fill-current" />
+                        <Sparkles className="w-3.5 h-3.5" />
                         <span>Fill Remaining ({targetMarks - totalCartMarks}m)</span>
                       </>
                     ) : (
                       <>
-                        <Zap className="w-3.5 h-3.5 fill-current transition-transform duration-200 group-hover/gen:scale-110" />
+                        <Zap className="w-3.5 h-3.5" />
                         <span>Generate Test ({targetMarks}m)</span>
                       </>
                     )}
@@ -1867,9 +1854,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       type="button"
                       onClick={handleSmartGenerate}
                       title="Reshuffle entire test with current settings"
-                      className="p-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-300 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] transition-all active:scale-95"
+                      className="p-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] transition-colors"
                     >
-                      <Sparkles className="w-4 h-4 text-amber-500" />
+                      <Shuffle className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -1878,30 +1865,31 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsPresetsModalOpen(true)}
-                  className="w-full py-1.5 px-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 font-semibold text-[11px] flex items-center justify-between transition-all"
+                  className="w-full py-1.5 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium text-[11px] flex items-center justify-between transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
-                    <Award className="w-3.5 h-3.5 text-amber-500" />
+                    <Award className={`w-3.5 h-3.5 ${accentClasses.text}`} />
                     <span>Official Edexcel Unit Presets</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                    Full Papers ▾
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--ink-muted)]">
+                    <span>Full Papers</span>
+                    <ChevronDown className="w-3 h-3" />
                   </span>
                 </button>
               </div>
             )}
-          </SpotlightCard>
+          </div>
         </div>
 
         {/* Selected Questions Reorderable List (with HTML5 Drag-and-Drop) */}
-        <div className="flex-1 min-h-[140px] overflow-y-auto overflow-x-hidden p-2.5 space-y-1.5">
+        <div className="flex-1 min-h-[140px] overflow-y-auto overflow-x-hidden p-2.5 space-y-1.5 bg-[var(--bg-paper)]">
           {cartQuestions.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-4 text-slate-400 dark:text-slate-500">
-              <FileText className="w-7 h-7 text-slate-400 dark:text-slate-600 mb-1.5" />
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <div className="h-full flex flex-col items-center justify-center text-center p-4 text-[var(--ink-muted)]">
+              <FileText className="w-7 h-7 text-[var(--ink-muted)] mb-1.5" />
+              <p className="text-xs font-semibold text-[var(--ink-secondary)]">
                 Your Exam Cart is Empty
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-600 mt-1 max-w-[14rem]">
+              <p className="text-[11px] text-[var(--ink-muted)] mt-1 max-w-[14rem]">
                 Search questions and click &quot;Add&quot; or use Smart Auto-Generate to assemble your test.
               </p>
             </div>
@@ -1911,13 +1899,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               const isLast = idx === cartQuestions.length - 1;
               const isPreviewed = previewQuestionId === q.id;
               const qSubj = getQuestionSubject(q);
+              const qTheme = getCanonicalSubjectTheme(qSubj);
               const isDragging = draggedIndex === idx;
               const isDropTarget =
                 dragOverIndex === idx && draggedIndex !== null && draggedIndex !== idx;
               const dropIndicatorClass = isDropTarget
                 ? draggedIndex < idx
-                  ? 'border-b-2 border-b-cyan-500 scale-[1.01] ring-1 ring-cyan-500/30'
-                  : 'border-t-2 border-t-cyan-500 scale-[1.01] ring-1 ring-cyan-500/30'
+                  ? 'border-b-2 border-b-[var(--subject-accent)]'
+                  : 'border-t-2 border-t-[var(--subject-accent)]'
                 : '';
 
               return (
@@ -1929,9 +1918,6 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   onDragEnter={(e) => handleDragEnter(e, idx)}
                   onDrop={(e) => handleDrop(e, idx)}
                   onDragEnd={handleDragEnd}
-                  onPointerMove={handleSpotlightMove}
-                  onPointerLeave={handleSpotlightLeave}
-                  style={getSubjectSpotlightStyle(qSubj, 240)}
                   onClick={() => {
                     setPreviewQuestionId(q.id);
                     if (window.innerWidth < 1280) {
@@ -1939,43 +1925,43 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       setIsCartDrawerOpen(false);
                     }
                   }}
-                  className={`spotlight-surface p-2 rounded-xl border-y border-r border-l-4 flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  className={`p-2 rounded-lg border-y border-r border-l-[3px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                     isDragging
-                      ? 'opacity-50 border-dashed border-cyan-500/60 bg-cyan-500/5'
+                      ? 'opacity-50 border-dashed border-[var(--subject-accent)] bg-[var(--subject-bg)]'
                       : isPreviewed
-                      ? 'bg-cyan-50/70 dark:bg-[#0D131F] border-y-cyan-400/70 border-r-cyan-400/70 dark:border-y-cyan-500/40 dark:border-r-cyan-500/40 border-l-cyan-500 dark:border-l-cyan-400 shadow-sm dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]'
-                      : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0B0E16]/80 dark:hover:bg-white/[0.04] border-y-slate-200 border-r-slate-200 dark:border-y-white/[0.07] dark:border-r-white/[0.07] border-l-transparent dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]'
+                      ? qTheme.selectedCardClass
+                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-y-[var(--border-hairline)] border-r-[var(--border-hairline)] border-l-transparent'
                   } ${dropIndicatorClass}`}
                 >
                   {/* Left: Drag Handle + Index & Question Info */}
-                  <div className="relative z-10 flex items-center gap-2 min-w-0 overflow-hidden">
+                  <div className="flex items-center gap-2 min-w-0 overflow-hidden">
                     <span
                       title="Drag to reorder question"
-                      className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 cursor-grab active:cursor-grabbing shrink-0 flex items-center"
+                      className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-grab active:cursor-grabbing shrink-0 flex items-center"
                     >
                       <GripVertical className="w-3.5 h-3.5" />
                     </span>
-                    <span className="w-5 h-5 rounded-md bg-slate-200 dark:bg-white/[0.08] flex items-center justify-center font-mono tabular-nums font-bold text-[11px] text-slate-700 dark:text-slate-300 shrink-0">
+                    <span className="w-5 h-5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center font-mono tabular-nums font-semibold text-[11px] text-[var(--ink-secondary)] shrink-0">
                       {idx + 1}
                     </span>
                     <div className="truncate min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono tabular-nums font-bold text-xs text-cyan-700 dark:text-cyan-300">
+                        <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass}`}>
                           Q{q.questionNumber}
                         </span>
-                        <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+                        <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
                           {q.marks}m
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {q.unit} • {q.mainSubtopic || q.subtopic || q.topic}
+                      <p className="text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
+                        {q.unit} &middot; {q.mainSubtopic || q.subtopic || q.topic}
                       </p>
                     </div>
                   </div>
 
                   {/* Right: Reorder & Remove Controls */}
                   <div
-                    className="relative z-10 flex items-center gap-0.5 shrink-0"
+                    className="flex items-center gap-0.5 shrink-0"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -1983,7 +1969,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       disabled={isFirst}
                       onClick={() => handleMoveUp(idx)}
                       title="Move Question Up"
-                      className="p-1 rounded hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                      className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -1992,7 +1978,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       disabled={isLast}
                       onClick={() => handleMoveDown(idx)}
                       title="Move Question Down"
-                      className="p-1 rounded hover:bg-slate-200 dark:hover:bg-white/[0.08] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 disabled:opacity-20 disabled:pointer-events-none transition-colors"
+                      className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -2000,7 +1986,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       type="button"
                       onClick={() => handleRemoveFromCartWithUndo(q.id)}
                       title="Remove from Cart"
-                      className="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-500/20 text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors ml-0.5"
+                      className="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[var(--ink-muted)] hover:text-rose-600 dark:hover:text-rose-300 transition-colors ml-0.5"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -2012,36 +1998,31 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         </div>
 
         {/* Action Bar: Sit Exam, PDF Export Options & Buttons */}
-        <div className="p-3 border-t border-slate-200 dark:border-dark-800 bg-slate-50 dark:bg-dark-850 space-y-2 shrink-0">
+        <div className="p-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0">
           {/* Primary Action 1: In-Browser Timed Mock Exam Room */}
           <button
             type="button"
             disabled={cartQuestions.length === 0}
             onClick={() => setIsSittingModalOpen(true)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-950/20 active:scale-[0.99] transition-all disabled:opacity-40 disabled:pointer-events-none"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-xs transition-colors disabled:opacity-40 disabled:pointer-events-none"
           >
             <PlayCircle className="w-4 h-4 text-white shrink-0" />
             <span className="truncate">Sit Mock Exam In-Browser ({formatDuration(targetTimeMinutes)})</span>
           </button>
 
           {/* Compact Export Options Configuration Box */}
-          <div
-            onPointerMove={handleSpotlightMove}
-            onPointerLeave={handleSpotlightLeave}
-            style={getSubjectSpotlightStyle(subject, 260)}
-            className="spotlight-surface p-2 rounded-xl bg-white dark:bg-[#0B0E16]/90 border border-slate-200 dark:border-white/[0.08] space-y-1.5 shadow-sm dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]"
-          >
-            <div className="relative z-10 flex items-center justify-between pb-1 border-b border-slate-100 dark:border-white/[0.06]">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <div className="p-2 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] space-y-1.5">
+            <div className="flex items-center justify-between pb-1 border-b border-[var(--border-hairline)]">
+              <span className="text-[10px] font-semibold text-[var(--ink-muted)] uppercase tracking-wider">
                 Export Options
               </span>
               <span
-                className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded border ${
+                className={`text-[9.5px] font-semibold px-1.5 py-0.5 rounded border ${
                   !includeHeaderFooter
-                    ? 'bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/30'
+                    ? 'bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700/50'
                     : includeFormalHeader
-                    ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30'
-                    : 'bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30'
+                    ? 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700/50'
+                    : `${accentClasses.bgLight} ${accentClasses.text} ${accentClasses.border}`
                 }`}
               >
                 {!includeHeaderFooter
@@ -2055,15 +2036,15 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             {/* Include Header & Page Footer Checkbox */}
             <label
               title="Uncheck for pure questions only (removes title bar, footer text, and page numbering)"
-              className="relative z-10 flex items-center gap-2 cursor-pointer group"
+              className="flex items-center gap-2 cursor-pointer group"
             >
               <input
                 type="checkbox"
                 checked={includeHeaderFooter}
                 onChange={(e) => setIncludeHeaderFooter(e.target.checked)}
-                className="w-3.5 h-3.5 rounded bg-white dark:bg-dark-900 border-slate-300 dark:border-dark-600 text-cyan-600 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-600 shrink-0"
+                className="w-3.5 h-3.5 rounded bg-[var(--bg-surface)] border-[var(--border-strong)] cursor-pointer accent-slate-900 dark:accent-white shrink-0"
               />
-              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-200 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors select-none truncate">
+              <span className="text-[11px] font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)] transition-colors select-none truncate">
                 Header &amp; Page Footer
               </span>
             </label>
@@ -2071,7 +2052,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             {/* Formal Exam Header Checkbox */}
             <label
               title="Includes candidate boxes, instructions, and official title banner"
-              className={`relative z-10 flex items-center gap-2 cursor-pointer group transition-opacity ${
+              className={`flex items-center gap-2 cursor-pointer group transition-opacity ${
                 !includeHeaderFooter ? 'opacity-40 pointer-events-none' : ''
               }`}
             >
@@ -2080,32 +2061,32 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 disabled={!includeHeaderFooter}
                 checked={includeFormalHeader && includeHeaderFooter}
                 onChange={(e) => setIncludeFormalHeader(e.target.checked)}
-                className="w-3.5 h-3.5 rounded bg-white dark:bg-dark-900 border-slate-300 dark:border-dark-600 text-cyan-600 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-600 shrink-0"
+                className="w-3.5 h-3.5 rounded bg-[var(--bg-surface)] border-[var(--border-strong)] cursor-pointer accent-slate-900 dark:accent-white shrink-0"
               />
-              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-200 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors select-none truncate">
+              <span className="text-[11px] font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)] transition-colors select-none truncate">
                 Formal Cover &amp; Candidate Boxes
               </span>
             </label>
 
             {/* Include Source Citation Tag Checkbox */}
             <label
-              title="Prints citation (e.g. Unit 3 • June 2024 Q2(a)) above questions"
-              className="relative z-10 flex items-center gap-2 cursor-pointer group"
+              title="Prints citation (e.g. Unit 3 - June 2024 Q2(a)) above questions"
+              className="flex items-center gap-2 cursor-pointer group"
             >
               <input
                 type="checkbox"
                 checked={includeSourceTags}
                 onChange={(e) => setIncludeSourceTags(e.target.checked)}
-                className="w-3.5 h-3.5 rounded bg-white dark:bg-dark-900 border-slate-300 dark:border-dark-600 text-cyan-600 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-600 shrink-0"
+                className="w-3.5 h-3.5 rounded bg-[var(--bg-surface)] border-[var(--border-strong)] cursor-pointer accent-slate-900 dark:accent-white shrink-0"
               />
-              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-200 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors select-none truncate">
+              <span className="text-[11px] font-medium text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)] transition-colors select-none truncate">
                 Question Source Tags
               </span>
             </label>
           </div>
 
           {exportStatus && (
-            <div className="text-[11px] text-center text-cyan-600 dark:text-cyan-300 font-medium py-0.5 animate-pulse">
+            <div className={`text-[11px] text-center ${subjectTheme.textClass} font-medium py-0.5`}>
               {exportStatus}
             </div>
           )}
@@ -2115,17 +2096,22 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               type="button"
               disabled={cartQuestions.length === 0 || isExportingQP || isExportingMS}
               onClick={handleExportQP}
-              onPointerMove={handleSpotlightMove}
-              onPointerLeave={handleSpotlightLeave}
-              className="spotlight-surface group/qp flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-b from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-white font-bold text-xs shadow-[0_10px_24px_-6px_rgba(6,182,212,0.45),inset_0_1px_0_0_rgba(255,255,255,0.28)] border border-cyan-400/40 transition-all active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
-            >
-              <Printer className="relative z-10 w-3.5 h-3.5 transition-transform duration-200 group-hover/qp:-translate-y-0.5" />
-              <span className="relative z-10 truncate">
-                {!includeHeaderFooter
-                  ? 'Export QP Only'
+              title={
+                !includeHeaderFooter
+                  ? 'Export Pure Questions PDF'
                   : includeFormalHeader
-                  ? 'Export Exam QP'
-                  : 'Export Worksheet'}
+                  ? 'Export Formal Exam Paper PDF'
+                  : 'Export Worksheet Question Paper PDF'
+              }
+              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-[11.5px] transition-colors disabled:opacity-40 disabled:pointer-events-none"
+            >
+              <Printer className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">
+                {!includeHeaderFooter
+                  ? 'Pure QP'
+                  : includeFormalHeader
+                  ? 'Exam QP'
+                  : 'Export QP'}
               </span>
             </button>
 
@@ -2133,18 +2119,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               type="button"
               disabled={cartQuestions.length === 0 || isExportingQP || isExportingMS}
               onClick={handleExportMS}
-              onPointerMove={handleSpotlightMove}
-              onPointerLeave={handleSpotlightLeave}
-              style={
-                {
-                  '--spotlight-color': 'rgba(16, 185, 129, 0.14)',
-                  '--border-glow-color': 'rgba(52, 211, 153, 0.45)',
-                } as React.CSSProperties
-              }
-              className="spotlight-surface group/ms flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-slate-200 dark:border-white/[0.1] hover:border-emerald-500/40 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] transition-all active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none"
+              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-emerald-700 dark:text-emerald-300 font-semibold text-[11.5px] border border-[var(--border-hairline)] hover:border-emerald-500/40 transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
-              <Download className="relative z-10 w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 transition-transform duration-200 group-hover/ms:translate-y-0.5" />
-              <span className="relative z-10 truncate">Export MS (PDF)</span>
+              <Download className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span className="whitespace-nowrap">Export MS (PDF)</span>
             </button>
           </div>
         </div>
@@ -2177,15 +2155,16 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           aria-live="polite"
           className={`fixed ${
             showUndoToast && cartUndoStack.length > 0 ? 'bottom-16' : 'bottom-5'
-          } left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-950/95 dark:bg-amber-900/95 text-amber-100 text-xs font-medium shadow-2xl border border-amber-500/40 max-w-md`}
+          } left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-medium border border-amber-400 dark:border-amber-600/60 max-w-md`}
+          style={{ boxShadow: 'var(--shadow-popover)' }}
         >
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <span className="truncate">{generatorWarning}</span>
           <button
             type="button"
             onClick={() => setGeneratorWarning(null)}
             aria-label="Dismiss warning notification"
-            className="text-amber-300 hover:text-white transition-colors ml-1 shrink-0"
+            className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors ml-1 shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -2197,13 +2176,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-2xl border border-white/15 animate-in fade-in slide-in-from-bottom-3 duration-150"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-lg bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] text-xs font-medium border border-[var(--border-strong)]"
+          style={{ boxShadow: 'var(--shadow-popover)' }}
         >
-          <span>Cart updated —</span>
+          <span>Cart updated &mdash;</span>
           <button
             type="button"
             onClick={handleUndoCartReplace}
-            className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-colors active:scale-95"
+            className="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 font-semibold transition-colors"
           >
             Undo
           </button>
@@ -2211,7 +2191,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             type="button"
             onClick={() => setShowUndoToast(false)}
             aria-label="Dismiss undo notification"
-            className="text-slate-400 hover:text-white transition-colors"
+            className="opacity-75 hover:opacity-100 transition-opacity"
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -27,8 +27,8 @@ const TestMakerPage = React.lazy(() => import('./components/TestMakerPage').then
 const SplitViewer = React.lazy(() => import('./components/SplitViewer').then((m) => ({ default: m.SplitViewer })));
 
 const ViewLoadingFallback: React.FC = () => (
-  <div className="flex-1 flex flex-col items-center justify-center p-12 text-slate-500 dark:text-slate-400 gap-3">
-    <Loader2 className="w-7 h-7 text-cyan-500 animate-spin" />
+  <div className="flex-1 flex flex-col items-center justify-center p-12 text-[var(--ink-muted)] gap-3">
+    <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--subject-accent)' }} />
     <span className="text-xs font-medium">Loading view...</span>
   </div>
 );
@@ -219,31 +219,6 @@ export const App: React.FC = () => {
   const [isDataBookletOpen, setIsDataBookletOpen] = useState<boolean>(false);
   const [isDataBookletExpanded, setIsDataBookletExpanded] = useState<boolean>(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
-
-  // Global keyboard shortcut: 'D' to toggle Official Data Booklet Drawer
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || isCommandPaletteOpen || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        setIsDataBookletOpen((prev) => !prev);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isCommandPaletteOpen]);
 
   const initialRoute = useRef(parseHashRoute());
   const [currentView, setCurrentView] = useState<AppView>(initialRoute.current.view);
@@ -953,6 +928,62 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentView, isDataBookletOpen, isAuthModalOpen, isCommandPaletteOpen, handlePrevQuestion, handleNextQuestion, handleToggleMarkScheme, handleToggleActiveBookmark]);
 
+  const isActiveInteractiveMcq = useMemo(() => {
+    if (!currentView.endsWith('-topical') || activeSubject === 'mathematics' || !activeQuestion) {
+      return false;
+    }
+    const mcqAns =
+      (activeQuestion as any).answer ||
+      activeQuestion.correct_answer ||
+      activeQuestion.correctAnswer ||
+      (activeQuestion as any).key;
+    return getQuestionType(activeQuestion) === 'mcq' || Boolean(mcqAns);
+  }, [currentView, activeSubject, activeQuestion]);
+
+  // Global keyboard shortcut: 'D' toggles Official Data Booklet & Formulae
+  // (Shift+D works everywhere including interactive MCQs where plain 'D' picks option D)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || isCommandPaletteOpen || isAuthModalOpen) return;
+      const otherDialog = document.querySelector(
+        '[role="dialog"]:not([aria-label="Official Data Booklet & Formulae"]), [aria-modal="true"]:not([aria-label="Official Data Booklet & Formulae"])'
+      );
+      if (otherDialog) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key !== 'd' && e.key !== 'D') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.shiftKey) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setIsDataBookletOpen((prev) => !prev);
+        return;
+      }
+
+      if (isActiveInteractiveMcq && !isDataBookletOpen) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setIsDataBookletOpen((prev) => !prev);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCommandPaletteOpen, isAuthModalOpen, isActiveInteractiveMcq, isDataBookletOpen]);
+
   const handleFilterChange = (updates: Partial<FilterState>) => {
     setFilters((prev) => {
       const next = { ...prev, ...updates };
@@ -1042,18 +1073,6 @@ export const App: React.FC = () => {
     return filteredQuestions.reduce((sum, q) => sum + (q.marks || 0), 0);
   }, [filteredQuestions]);
 
-  const accentSpotlight = useMemo(() => {
-    switch (activeSubject) {
-      case 'mathematics':
-        return 'rgba(249, 115, 22, 0.06)'; // Orange
-      case 'physics':
-        return 'rgba(59, 130, 246, 0.06)'; // Blue
-      case 'chemistry':
-      default:
-        return 'rgba(6, 182, 212, 0.06)';  // Cyan
-    }
-  }, [activeSubject]);
-
   const isSubjectLoading = currentView !== 'home' && (
     loadingSubject === activeSubject ||
     (activeSubject === 'chemistry' && !chemQuestions) ||
@@ -1062,12 +1081,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div
-      className="h-screen w-screen min-h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-dark-950 dark:text-slate-100 font-sans flex flex-col relative transition-colors"
-      style={{
-        '--accent-spotlight': accentSpotlight,
-      } as React.CSSProperties}
-    >
+    <div className="h-screen w-screen min-h-screen overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] font-sans flex flex-col relative transition-colors">
       <AmbientBackground />
 
       {/* Top Application Navbar */}
@@ -1085,18 +1099,18 @@ export const App: React.FC = () => {
       />
 
       {isSubjectLoading ? (
-        <div className="flex-1 flex flex-col items-center justify-center bg-transparent text-slate-600 dark:text-slate-400 gap-3 relative z-10">
-          <Loader2 className="w-8 h-8 text-cyan-500 animate-spin" />
+        <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-paper)] text-[var(--ink-muted)] gap-3 relative z-10">
+          <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--subject-accent)' }} />
           <p className="text-sm font-medium">
-            Loading {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} past papers & topical taxonomy...
+            Loading {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} past papers &amp; topical taxonomy...
           </p>
         </div>
       ) : datasetError && currentView !== 'home' && questions.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center bg-transparent text-rose-500 dark:text-rose-400 gap-3 relative z-10">
+        <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-paper)] text-rose-600 dark:text-rose-400 gap-3 relative z-10">
           <p className="text-sm font-medium">Error: {datasetError}</p>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-slate-200 dark:bg-dark-800 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-dark-750 transition-colors"
+            className="px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
           >
             Retry
           </button>
@@ -1156,6 +1170,7 @@ export const App: React.FC = () => {
                 totalMarks={totalMarks}
                 onResetFilters={handleResetFilters}
                 allQuestions={questions}
+                activeSubject={activeSubject}
               />
 
               {/* Main Workspace: Left Drawer + Split Canvas */}

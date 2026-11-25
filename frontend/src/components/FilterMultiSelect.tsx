@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallba
 import { createPortal } from 'react-dom';
 import { ChevronDown, Search, Check, X } from 'lucide-react';
 import { Subject } from '../types';
+import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
 
 export interface FilterOption {
   value: string;
@@ -48,29 +49,7 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const isMath = activeSubject === 'mathematics';
-  const isPhysics = activeSubject === 'physics';
-
-  const accent = isMath
-    ? {
-        actionLink: 'text-amber-600 dark:text-amber-400 hover:underline font-semibold',
-        rowSelected: 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100 font-semibold',
-        checkbox: 'bg-amber-600 border-amber-600 text-white shadow-sm shadow-amber-500/30',
-        activeTrigger: 'bg-amber-50 dark:bg-amber-500/15 border-amber-400/70 dark:border-amber-500/40 text-amber-800 dark:text-amber-200 shadow-sm',
-      }
-    : isPhysics
-    ? {
-        actionLink: 'text-indigo-600 dark:text-indigo-400 hover:underline font-semibold',
-        rowSelected: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-100 font-semibold',
-        checkbox: 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-500/30',
-        activeTrigger: 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-400/70 dark:border-indigo-500/40 text-indigo-800 dark:text-indigo-200 shadow-sm',
-      }
-    : {
-        actionLink: 'text-cyan-600 dark:text-cyan-400 hover:underline font-semibold',
-        rowSelected: 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-900 dark:text-cyan-100 font-semibold',
-        checkbox: 'bg-cyan-600 border-cyan-600 text-white shadow-sm shadow-cyan-500/30',
-        activeTrigger: 'bg-cyan-50 dark:bg-cyan-500/15 border-cyan-400/70 dark:border-cyan-500/40 text-cyan-800 dark:text-cyan-200 shadow-sm',
-      };
+  const theme = getCanonicalSubjectTheme(activeSubject);
   const [popoverPos, setPopoverPos] = useState<PopoverPosition | null>(null);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -214,28 +193,29 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
           left: popoverPos.left,
           width: popoverPos.width,
           maxHeight: popoverPos.maxHeight,
+          boxShadow: 'var(--shadow-popover)',
         }}
-        className="fixed z-[9999] flex flex-col overflow-hidden max-h-[min(420px,calc(100vh-120px))] bg-white dark:bg-[#0f1420] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl text-slate-900 dark:text-slate-100 select-none"
+        className="fixed z-[9999] flex flex-col overflow-hidden max-h-[min(420px,calc(100vh-120px))] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg text-[var(--ink-primary)] select-none"
       >
         {/* Locked Search & Bulk Actions Header */}
-        <div className="flex-shrink-0 p-2.5 bg-slate-50 dark:bg-[#131a29] border-b border-slate-200 dark:border-slate-800 space-y-2">
+        <div className="flex-shrink-0 p-2.5 bg-[var(--bg-inset)] border-b border-[var(--border-hairline)] space-y-2">
           {showSearch && options.length > 5 && (
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
                 placeholder={`Search ${labelPlural.toLowerCase()}...`}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-white dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-700/80 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition-colors"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md pl-8 pr-7 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] hover:text-[var(--ink-primary)]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -244,7 +224,7 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
           )}
 
           <div className="flex items-center justify-between text-[11px] px-0.5">
-            <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+            <span className="text-[var(--ink-muted)] font-medium tabular-nums">
               {selectedCount} of {options.length} {labelSingular.toLowerCase()}
               {options.length !== 1 ? 's' : ''}
             </span>
@@ -253,11 +233,11 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleSelectAll}
-                className={accent.actionLink}
+                className={`${theme.textClass} hover:underline font-semibold`}
               >
                 All
               </button>
-              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="text-[var(--border-strong)]">·</span>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
@@ -272,9 +252,9 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
         </div>
 
         {/* Isolated Inner Scroll Container */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-1.5 space-y-0.5 bg-white dark:bg-[#0f1420]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-1.5 space-y-0.5 bg-[var(--bg-surface)]">
           {filteredOptions.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+            <div className="py-6 text-center text-xs text-[var(--ink-muted)]">
               No matching {labelPlural.toLowerCase()}.
             </div>
           ) : (
@@ -288,18 +268,18 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
                   tabIndex={-1}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleToggle(opt.value)}
-                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg cursor-pointer transition-colors text-xs ${
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-md cursor-pointer transition-colors text-xs ${
                     isChecked
-                      ? accent.rowSelected
-                      : 'hover:bg-slate-50 dark:hover:bg-[#161f31] text-slate-700 dark:text-slate-200 font-medium'
+                      ? `${theme.badgeClass} font-semibold`
+                      : 'hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] font-medium'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-4 h-4 rounded flex items-center justify-center border transition-all shrink-0 ${
+                      className={`w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
                         isChecked
-                          ? accent.checkbox
-                          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0b0f19]'
+                          ? `${theme.bgSolidClass} border-transparent text-white`
+                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                       }`}
                     >
                       {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -310,7 +290,7 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
                   </div>
 
                   {opt.count !== undefined && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 tabular-nums">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] shrink-0 tabular-nums">
                       {opt.count}
                     </span>
                   )}
@@ -329,12 +309,12 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`flex items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition-all select-none ${
+        className={`flex items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition-colors select-none ${
           fullWidth ? 'w-full' : 'min-w-[105px] max-w-[180px]'
         } ${
           selectedCount > 0
-            ? accent.activeTrigger
-            : 'bg-slate-100 dark:bg-dark-850 border-slate-200 dark:border-dark-700 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-dark-600'
+            ? theme.badgeClass
+            : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
         }`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
@@ -360,13 +340,13 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
                 }
               }}
               title={`Clear ${labelSingular.toLowerCase()} filter`}
-              className="p-0.5 rounded-full hover:bg-cyan-200/60 dark:hover:bg-cyan-500/30 text-cyan-700 dark:text-cyan-300 transition-colors"
+              className={`p-0.5 rounded hover:bg-[var(--bg-subtle)] ${theme.textClass} transition-colors`}
             >
               <X className="w-3 h-3" />
             </span>
           )}
           <ChevronDown
-            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
+            className={`w-3.5 h-3.5 text-[var(--ink-caption)] transition-transform duration-150 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
