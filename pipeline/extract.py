@@ -21,7 +21,7 @@ import pymupdf
 
 from pipeline.pdf_processor import PDFProcessor, is_subsequent_marker
 from pipeline.gemini_extractor import GeminiExtractor
-from pipeline.ms_matcher import MSMatcher
+from pipeline.ms_matcher import MSMatcher, extract_qp_mark_count
 from pipeline.syllabus import (
     get_unit_from_code,
     get_parent_topic_for_subtopic,
@@ -294,6 +294,94 @@ def find_answer_book_start_page(doc: pymupdf.Document) -> Optional[int]:
             return p_idx
     return None
 
+def _get_page_border_top(page_doc: pymupdf.Page) -> float:
+    """Returns safe top Y (pts) strictly below any full-page outer rounded frame border."""
+    pw, ph = page_doc.rect.width, page_doc.rect.height
+    borders = [
+        d["rect"] for d in page_doc.get_drawings()
+        if d["rect"].width > pw * 0.7 and d["rect"].height > 400
+    ]
+    if borders:
+        return borders[0].y0 + 8.5
+    return 0.0
+
+
+def _get_prev_element_floor(page_doc: pymupdf.Page, target_y0_pts: float) -> float:
+    """
+    Returns safe top Y (pts) strictly below preceding text blocks, table borders,
+    non-border drawings/diagrams, raster images, and outer page frames so no stray
+    border or preceding diagram slice bleeds into a crop.
+    """
+    pw, ph = page_doc.rect.width, page_doc.rect.height
+    floor = 0.0
+    border_top = _get_page_border_top(page_doc)
+    if border_top > 0 and target_y0_pts >= border_top - 6.5:
+        floor = max(floor, min(target_y0_pts - 1.0, border_top))
+
+    for b in page_doc.get_text("blocks"):
+        if b[3] <= target_y0_pts - 0.5 and b[3] > 30 and "DO NOT WRITE" not in b[4] and "*" not in b[4]:
+            floor = max(floor, b[3] + 1.5)
+    try:
+        for t in page_doc.find_tables().tables:
+            if t.bbox[3] <= target_y0_pts - 0.5 and t.bbox[3] > 30:
+                floor = max(floor, t.bbox[3] + 2.5)
+    except Exception:
+        pass
+    for d in page_doc.get_drawings():
+        r = d["rect"]
+        if (
+            r.y1 <= target_y0_pts - 0.5
+            and r.y1 > 35
+            and r.height < ph * 0.70
+            and r.width < pw * 0.90
+            and (r.width > 30 or (r.width > 12 and r.height >= 4))
+        ):
+            floor = max(floor, r.y1 + 2.5)
+    for info in page_doc.get_image_info():
+        ibbox = info.get("bbox")
+        if ibbox and ibbox[3] <= target_y0_pts - 0.5 and ibbox[3] > 35:
+            floor = max(floor, ibbox[3] + 2.5)
+    return floor
+
+
+def _are_regions_contiguous_on_page(
+    page_doc: pymupdf.Page,
+    upper_y1_pts: float,
+    lower_y0_pts: float
+) -> bool:
+    """
+    Returns True if no intervening subpart marker or scored mark indicator '(N)'
+    lies between upper_y1_pts and lower_y0_pts on the same page.
+    Used to extract contiguous stem + first subpart as a single seamless PDF crop.
+    """
+    if lower_y0_pts < upper_y1_pts - 15.0:
+        return False
+    if lower_y0_pts <= upper_y1_pts + 12.0:
+        return True
+    mark_pat = re.compile(r"(?:^|\s)\(\s*(\d{1,2})\s*\)\s*$")
+    sub_pat = re.compile(r"^\s*\*?\s*(?:(?:\d{1,2}\s*)?\([a-z]\)|(?:\([a-z]\)\s*)?\([ivx]{1,4}\))(?:\s+|$)")
+    mcq_opt_d_pat = re.compile(r"^\s*[\uf0a2\u2610\[\]]*\s*D(?:\s+|\t|$)")
+    page_dict = page_doc.get_text("dict")
+    for b in page_dict.get("blocks", []):
+        if b.get("type") != 0:
+            continue
+        for l in b.get("lines", []):
+            ly0, ly1 = l["bbox"][1], l["bbox"][3]
+            if ly0 >= upper_y1_pts + 4.0 and ly1 <= lower_y0_pts - 4.0:
+                txt = "".join(s.get("text", "") for s in l.get("spans", [])).strip()
+                if not txt or "DO NOT WRITE" in txt:
+                    continue
+                if re.search(r"total\s+for", txt, re.I):
+                    return False
+                if mark_pat.search(txt):
+                    return False
+                if mcq_opt_d_pat.match(txt):
+                    return False
+                if l["bbox"][0] < 120 and sub_pat.match(txt):
+                    return False
+    return True
+
+
 def find_question_level_stems_on_page(page_doc: pymupdf.Page, questions: List[Dict[str, Any]], current_section: str = "B") -> List[Dict[str, Any]]:
     """
     Detects un-marked introductory question stems that precede sub-questions on a page
@@ -364,16 +452,33 @@ def find_question_level_stems_on_page(page_doc: pymupdf.Page, questions: List[Di
     if not candidate_parents:
         return []
 
+    try:
+        page_tables = list(page_doc.find_tables().tables)
+    except Exception:
+        page_tables = []
+
     stems = []
     for pq in candidate_parents:
         # 1. Identify the exact line containing the question header for pq (e.g. '^17\s+[A-Z]' or '^21\s+' or '^3\s+')
+        # Must sit at left margin (x0 < 95), NOT inside a data table, and NOT be a decimal like '22.2'!
         header_line_y0 = None
         for l in lines:
             if l["y0"] > ph - 60 or re.match(r"^\s*\d{1,2}\s*$", l["text"]):
                 continue
+            if l["bbox"][0] > 95.0:
+                continue
             if any(rp.match(l["text"]) for rp in rubric_pats):
                 continue
-            m_hdr = re.match(rf"^\s*(?:(?:question|q\.?|\*+)\s*)?{pq}[:.]?\s+(?:[A-Z]|[0-9])", l["text"], re.I) or re.match(rf"^\s*(?:(?:question|q\.?|\*+)\s*)?{pq}[:.]?\b", l["text"], re.I)
+            if re.match(r"^\s*\d+\.\d+", l["text"]) or UNIT_OR_TIME_FILTER.search(l["text"]):
+                continue
+            in_table = any(
+                t.bbox[1] - 2.0 <= l["y0"] <= t.bbox[3] + 2.0
+                and t.bbox[0] - 2.0 <= l["bbox"][0] <= t.bbox[2] + 2.0
+                for t in page_tables
+            )
+            if in_table:
+                continue
+            m_hdr = re.match(rf"^\s*(?:(?:question|q\.?|\*+)\s*)?{pq}[:.]?[ \t]+(?:[A-Za-z\"\'\u2018\u201c\(])", l["text"], re.I) or re.match(rf"^\s*(?:question|q\.?|\*+)\s*{pq}\b", l["text"], re.I)
             if m_hdr and not re.match(rf"^\s*(?:(?:question|q\.?|\*+)\s*)?{pq}\s*\*?\s*\([a-z0-9]+\)", l["text"], re.I):
                 header_line_y0 = l["y0"]
                 break
@@ -398,12 +503,22 @@ def find_question_level_stems_on_page(page_doc: pymupdf.Page, questions: List[Di
         for l in lines:
             if l["y0"] < header_line_y0 - 2 or l["y0"] >= next_header_y0:
                 continue
-            if subpart_pat.match(l["text"]) or re.match(rf"^\s*(?:(?i:question|q))?\s*{pq}\s*\*?\s*\([a-z]\)\s*\*?(?:\s+|$)", l["text"]):
+            if l["bbox"][0] < 120.0 and (subpart_pat.match(l["text"]) or re.match(rf"^\s*(?:(?i:question|q))?\s*{pq}\s*\*?\s*\([a-z]\)\s*\*?(?:\s+|$)", l["text"])):
                 first_sub_y0 = l["y0"]
                 break
 
         if first_sub_y0 is not None:
             # Case A: Subparts exist on this page - crop from header down to immediately above subpart (a)
+            # Reject if ANY line between header_line_y0 and first_sub_y0 ends with a scored mark indicator e.g. '(4)'
+            has_scored_mark_in_range = any(
+                header_line_y0 - 2 <= l["y0"] < first_sub_y0 - 2
+                and re.search(r"(?:^|\s)(?:\(\s*\d{1,2}\s*\)|\[\s*\d{1,2}\s*\])\s*$", l["text"])
+                and "total for" not in l["text"].lower()
+                for l in lines
+            )
+            if has_scored_mark_in_range:
+                continue
+
             start_y = header_line_y0
             stem_blocks = []
             for b in blocks:
@@ -417,10 +532,21 @@ def find_question_level_stems_on_page(page_doc: pymupdf.Page, questions: List[Di
 
             if stem_blocks and (first_sub_y0 > header_line_y0 + 15):
                 y0 = header_line_y0
-                stem_y1 = first_sub_y0 - 4
-                prev_blocks_y1 = [b_prev[3] for b_prev in blocks if b_prev[3] <= y0 - 1 and "DO NOT WRITE" not in b_prev[4] and "*" not in b_prev[4]]
-                prev_y1 = max(prev_blocks_y1, default=None)
-                stem_y0 = max(prev_y1 + 1.5, y0 - 12) if prev_y1 is not None else max(0, y0 - 12)
+                y1 = max(b[3] for b in stem_blocks)
+                for t in page_tables:
+                    if t.bbox[1] >= y0 - 4 and t.bbox[3] <= first_sub_y0 - 3:
+                        y1 = max(y1, t.bbox[3])
+                for d in page_doc.get_drawings():
+                    r = d["rect"]
+                    if 5 <= r.height < ph * 0.7 and 5 <= r.width < pw * 0.85 and r.y0 >= y0 - 4 and r.y1 <= first_sub_y0 - 4:
+                        y1 = max(y1, r.y1)
+                for info in page_doc.get_image_info():
+                    ibbox = info.get("bbox")
+                    if ibbox and ibbox[1] >= y0 - 10 and ibbox[3] <= first_sub_y0 - 4:
+                        y1 = max(y1, ibbox[3])
+                stem_y1 = min(first_sub_y0 - 4, y1 + 8)
+                prev_floor = _get_prev_element_floor(page_doc, y0)
+                stem_y0 = max(prev_floor, y0 - 8) if prev_floor > 0 else max(0, y0 - 8)
                 rubric_blocks = [b for b in blocks if any(rp.search(b[4]) for rp in rubric_pats) and b[3] <= y0 + 5]
                 rubric_ceiling = (max(b[3] for b in rubric_blocks) + 1.5) if rubric_blocks else 0
                 stem_y0 = max(stem_y0, rubric_ceiling)
@@ -593,15 +719,20 @@ def find_part_stems_on_page(page_doc: pymupdf.Page, parent_q: Optional[str]) -> 
                 if bbox and (first_sub_y0 is None or bbox[3] <= first_sub_y0 - 6) and bbox[3] < ph * 0.90:
                     if bbox[1] >= y0 - 15:
                         y1 = max(y1, bbox[3])
+            try:
+                for t in page_doc.find_tables().tables:
+                    if t.bbox[1] >= y0 - 4 and (first_sub_y0 is None or t.bbox[3] <= first_sub_y0 - 3) and t.bbox[3] < ph * 0.90:
+                        y1 = max(y1, t.bbox[3])
+            except Exception:
+                pass
             last_stem_line_y1 = y1
             next_marker_y0 = first_sub_y0
             if next_marker_y0 is not None:
                 stem_y1 = min(next_marker_y0 - 4, last_stem_line_y1 + 10)
             else:
                 stem_y1 = min(ph - 30, last_stem_line_y1 + 10)
-            prev_blocks_y1 = [b_prev[3] for b_prev in blocks if b_prev[3] <= y0 - 1 and "DO NOT WRITE" not in b_prev[4] and "*" not in b_prev[4]]
-            prev_y1 = max(prev_blocks_y1, default=None)
-            stem_y0 = max(prev_y1 + 1.5, y0 - 12) if prev_y1 is not None else max(0, y0 - 12)
+            prev_floor = _get_prev_element_floor(page_doc, y0)
+            stem_y0 = max(prev_floor, y0 - 8) if prev_floor > 0 else max(0, y0 - 8)
             rubric_pats_part = [
                 re.compile(r"^\s*SECTION\s+[A-Z]", re.I),
                 re.compile(r"^\s*Answer\s+ALL\s+the\s+questions", re.I),
@@ -953,26 +1084,41 @@ def run_extraction(
     manifest_path: str = "pipeline_manifest.json",
     unit_filter: Optional[str] = None,
     series_filter: Optional[str] = None,
+    paper_filter: Optional[str] = None,
     max_papers: Optional[int] = None,
     max_pages: Optional[int] = None,
     dry_run: bool = False,
     force: bool = False,
-    process_all: bool = False
+    process_all: bool = False,
+    theory_only: bool = False,
+    mcq_only: bool = False
 ):
     print("=" * 65, flush=True)
     print("Edexcel IAL Chemistry Topical Past Paper Batch Ingestion Pipeline", flush=True)
     print("=" * 65, flush=True)
 
+    # Load persistent Chemistry classification cache so existing question IDs preserve exact classifications
+    chem_classification_cache: Dict[str, Dict[str, Any]] = {}
+    chem_cache_path = os.path.join("pipeline", "classification_cache_chemistry.json")
+    if os.path.exists(chem_cache_path):
+        try:
+            with open(chem_cache_path, "r", encoding="utf-8") as f:
+                chem_classification_cache = json.load(f)
+            print(f"Loaded {len(chem_classification_cache)} cached Chemistry classifications from {chem_cache_path}.", flush=True)
+        except Exception as e:
+            print(f"Warning: Could not read {chem_cache_path}: {e}", flush=True)
+
     # 1. Checkpoint Manifest & Existing Dataset Setup
     manifest_mgr = ManifestManager(manifest_path)
 
+    is_default_output = os.path.normpath(output_dir) == os.path.normpath("frontend/public")
     dataset_out_path = os.path.join(output_dir, "dataset.json")
     root_dataset_path = "dataset.json"
 
     dataset_map: Dict[str, Dict[str, Any]] = {}
 
-    # Load existing dataset if present
-    load_path = dataset_out_path if os.path.exists(dataset_out_path) else (root_dataset_path if os.path.exists(root_dataset_path) else None)
+    # Load existing dataset if present (only fall back to root dataset.json when targeting default output_dir)
+    load_path = dataset_out_path if os.path.exists(dataset_out_path) else (root_dataset_path if (is_default_output and os.path.exists(root_dataset_path)) else None)
     if load_path:
         try:
             with open(load_path, "r", encoding="utf-8") as f:
@@ -1007,8 +1153,17 @@ def run_extraction(
             series_filter=series_filter
         )
 
+    if paper_filter:
+        pf = paper_filter.strip().lower()
+        all_pairs = [
+            p for p in all_pairs
+            if pf in p["paper_id"].lower()
+            or pf in p["que_filename"].lower()
+            or pf in os.path.basename(p["que_path"]).lower()
+        ]
+
     if not all_pairs:
-        print(f"No question papers found matching filters (Dir: {effective_papers_dir}, Unit: {unit_filter}, Series: {series_filter}).", flush=True)
+        print(f"No question papers found matching filters (Dir: {effective_papers_dir}, Unit: {unit_filter}, Series: {series_filter}, Paper: {paper_filter}).", flush=True)
         return
 
     print(f"\nDiscovered {len(all_pairs)} total paired past papers across '{effective_papers_dir}'.", flush=True)
@@ -1095,9 +1250,9 @@ def run_extraction(
             pages_to_process = min(pages_to_process, ans_start)
             print(f"    [ANSWER BOOK TRUNCATED] Detected Answer Book starting at page {ans_start + 1}. Limiting Question Paper extraction to pages 1..{ans_start}.", flush=True)
 
-        # Initialize Mark Scheme Matcher
+        # Initialize Mark Scheme Matcher (skipped in mcq_only image-refresh mode)
         ms_matcher = None
-        if pair.get("rms_path") and os.path.exists(pair["rms_path"]):
+        if not mcq_only and pair.get("rms_path") and os.path.exists(pair["rms_path"]):
             print(f"    Indexing Mark Scheme: {pair['rms_path']}...", flush=True)
             try:
                 ms_proc = PDFProcessor(pair["rms_path"])
@@ -1108,21 +1263,32 @@ def run_extraction(
                 print(f"    Warning: Failed to index Mark Scheme: {e}", flush=True)
                 ms_matcher = None
 
-        # Prune any previous entries for this paper from dataset_map to eliminate ghost questions
+        # Prune any previous entries for this paper from dataset_map to eliminate ghost questions.
+        # In theory_only mode, preserve Section A MCQs 100% verbatim!
         target_session = pair.get("session", "june").lower().replace("may/", "")
         qp_file_stem = os.path.splitext(os.path.basename(pair["que_path"]))[0]
         keys_to_remove = [
             k for k, v in dataset_map.items()
-            if v.get("paperId") in (paper_id, qp_file_stem)
-            or (
-                v.get("unitCode") == unit_code
-                and v.get("year") == pair["year"]
-                and v.get("session", "").lower().replace("may/", "") == target_session
-                and v.get("variant", "") == pair.get("variant", "")
+            if (
+                v.get("paperId") in (paper_id, qp_file_stem)
+                or (
+                    v.get("unitCode") == unit_code
+                    and v.get("year") == pair["year"]
+                    and v.get("session", "").lower().replace("may/", "") == target_session
+                    and v.get("variant", "") == pair.get("variant", "")
+                )
             )
+            and (not theory_only or (v.get("questionType") != "mcq" and v.get("question_type") != "mcq" and v.get("section") != "A"))
+        ]
+        preserved_mcq_ids = [
+            k for k, v in dataset_map.items()
+            if theory_only
+            and v.get("paperId") in (paper_id, qp_file_stem)
+            and (v.get("questionType") == "mcq" or v.get("question_type") == "mcq" or v.get("section") == "A")
         ]
         if keys_to_remove:
-            print(f"    Pruning {len(keys_to_remove)} existing entries for {paper_id} from dataset to prevent ghost duplicates...", flush=True)
+            mode_note = " (preserving Section A MCQs verbatim)" if theory_only else ""
+            print(f"    Pruning {len(keys_to_remove)} existing entries for {paper_id}{mode_note}...", flush=True)
             for k in keys_to_remove:
                 del dataset_map[k]
 
@@ -1143,6 +1309,7 @@ def run_extraction(
         paper_new_questions: List[Dict[str, Any]] = []
         paper_dedup_scores: Dict[str, float] = {}
         recent_subparts_by_parent: Dict[str, Dict[str, Any]] = {}
+        last_theory_q_state: Optional[Dict[str, Any]] = None
 
         for p_idx in range(pages_to_process):
             page_num = p_idx + 1
@@ -1151,8 +1318,13 @@ def run_extraction(
             page_text = qp_proc.doc[p_idx].get_text()
             if not is_practical_unit and current_section == "A":
                 if re.search(r"^\s*SECTION\s+B\b", page_text, re.IGNORECASE | re.MULTILINE):
+                    if mcq_only:
+                        print(f"    [MCQ-ONLY] Reached SECTION B on page {page_num}; stopping paper early.", flush=True)
+                        break
                     current_section = "B"
                     print(f"    [SECTION DETECTED] Switched active section to SECTION B", flush=True)
+                elif theory_only:
+                    continue
             elif current_section == "B":
                 if re.search(r"^\s*SECTION\s+C\b", page_text, re.IGNORECASE | re.MULTILINE):
                     current_section = "C"
@@ -1245,6 +1417,8 @@ def run_extraction(
 
                         cont_box = [int(cont_y0 / ph * 1000), 60, int(cont_y1 / ph * 1000), 940]
                         cont_crop = qp_proc.crop_box(p_idx, cont_box, dpi=300, clamp_horizontal=True)
+                        cont_crop = PDFProcessor.strip_top_page_frame_border(cont_crop)
+                        cont_crop = PDFProcessor.strip_bottom_divider_rule(cont_crop)
                         prev_img = Image.open(prev_img_path)
                         stitched_img = PDFProcessor.stitch_stem_and_question(
                             stem_img=prev_img,
@@ -1347,7 +1521,7 @@ def run_extraction(
                 first_scored_or_sub_y0 = None
                 is_dedicated = stem_info.get("is_dedicated_page", False)
                 anchored_above_sub = stem_info.get("anchored_above_sub", False)
-                if not is_dedicated and not anchored_above_sub:
+                if not is_dedicated:
                     page_dict = qp_proc.doc[p_idx].get_text("dict")
                     for b in page_dict.get("blocks", []):
                         if b.get("type") != 0:
@@ -1355,16 +1529,21 @@ def run_extraction(
                         for l in b.get("lines", []):
                             line_txt = "".join(s.get("text", "") for s in l.get("spans", [])).strip()
                             line_y0 = l["bbox"][1]
-                            if line_y0 >= stem_y0_pts + 10:
-                                if (
-                                    mark_pat_stem.search(line_txt)
-                                    or subpart_pat_stem.match(line_txt)
-                                    or letter_subpart_pat.match(line_txt)
-                                ):
+                            if line_y0 >= stem_y0_pts + 10 and line_y0 <= stem_y1_pts + 2:
+                                has_mark = bool(mark_pat_stem.search(line_txt)) and "total for" not in line_txt.lower()
+                                is_sub_line = (not anchored_above_sub) and l["bbox"][0] < 120 and (
+                                    bool(subpart_pat_stem.match(line_txt))
+                                    or bool(letter_subpart_pat.match(line_txt))
+                                )
+                                if has_mark or is_sub_line:
                                     if first_scored_or_sub_y0 is None or line_y0 < first_scored_or_sub_y0:
                                         first_scored_or_sub_y0 = line_y0
 
                     if first_scored_or_sub_y0 is not None:
+                        if anchored_above_sub:
+                            # An anchored stem containing a scored mark (e.g. '(4)') is NOT a stem!
+                            print(f"    [BOGUS SCORED STEM REJECTED] Q{stem_info.get('parent_question')} on P{p_idx+1} contained scored mark at y={first_scored_or_sub_y0:.1f}", flush=True)
+                            continue
                         stem_y1_pts = min(stem_y1_pts, first_scored_or_sub_y0 - 6)
                         if stem_y1_pts <= stem_y0_pts + 15:
                             continue
@@ -1372,9 +1551,8 @@ def run_extraction(
                             stem_box[2] = int(stem_y1_pts / ph * 1000)
 
                 stem_y0_pts = stem_box[0] / 1000.0 * ph
-                prev_blocks_y1 = [b[3] for b in qp_proc.doc[p_idx].get_text("blocks") if b[3] <= stem_y0_pts - 1 and "DO NOT WRITE" not in b[4] and "*" not in b[4]]
-                prev_y1_pts = max(prev_blocks_y1, default=None)
-                safe_stem_y0 = max(prev_y1_pts + 1.5, stem_y0_pts) if prev_y1_pts is not None else stem_y0_pts
+                prev_floor = _get_prev_element_floor(qp_proc.doc[p_idx], stem_y0_pts)
+                safe_stem_y0 = max(prev_floor, stem_y0_pts) if prev_floor > 0 else stem_y0_pts
                 rubric_pats_stem = [
                     re.compile(r"^\s*SECTION\s+[A-Z]", re.I),
                     re.compile(r"^\s*Answer\s+ALL\s+the\s+questions", re.I),
@@ -1431,16 +1609,19 @@ def run_extraction(
                     stem_section_letter = None
 
                 # Continuation page guard:
-                # A fallback stem from Gemini CANNOT overwrite active_question_stem on a page
-                # that does not contain the question's originating header.
+                # A stem on a continuation page WITHOUT the question's originating top-level header
+                # CANNOT overwrite active_question_stem or paper_question_stems[stem_parent]!
                 has_originating_header = any(h[0] == stem_parent for h in page_headers)
-                if from_fallback and not has_originating_header and not stem_section_letter:
-                    print(f"    [STEM OVERWRITE BLOCKED] Discarded fallback parent stem for Q{stem_parent} on continuation page without header", flush=True)
-                    continue
+                if not has_originating_header and not stem_section_letter:
+                    if from_fallback or (stem_parent and stem_parent in paper_question_stems):
+                        print(f"    [STEM OVERWRITE BLOCKED] Discarded non-originating parent stem for Q{stem_parent} on continuation P{p_idx+1}", flush=True)
+                        continue
 
                 try:
                     # Crop stem at 300 DPI for crisp visual clarity with full horizontal clamping and clean bottom boundary
-                    stem_crop_300 = qp_proc.crop_box(p_idx, stem_box, dpi=300, padding=16, padding_top=16, padding_bottom=16, clamp_horizontal=True, scan_markers=False, is_stem=True)
+                    stem_crop_300 = qp_proc.crop_box(p_idx, stem_box, dpi=300, padding=14, padding_top=10, padding_bottom=10, clamp_horizontal=True, scan_markers=False, is_stem=True)
+                    stem_crop_300 = PDFProcessor.strip_top_page_frame_border(stem_crop_300, top_margin_px=10)
+                    stem_crop_300 = PDFProcessor.trim_vertical_whitespace(stem_crop_300, padding_top=10, padding_bottom=10)
                     stem_entry = {
                         "parent_question": stem_parent,
                         "section_letter": stem_section_letter,
@@ -1452,7 +1633,7 @@ def run_extraction(
                         "subparts_seen": 0,
                         "source": "page_stem"
                     }
-                    if stem_parent:
+                    if stem_parent and not stem_section_letter:
                         paper_question_stems[stem_parent] = stem_entry
                     if stem_section_letter:
                         active_part_stem = stem_entry
@@ -1548,9 +1729,8 @@ def run_extraction(
                                     best_dist = dist
                                     best_block = b
                         if best_block:
-                            prev_blocks_y1 = [pb[3] for pb in page_blocks if pb[3] <= best_block[1] - 0.5 and "DO NOT WRITE" not in pb[4] and "*" not in pb[4]]
-                            prev_y1_pts = max(prev_blocks_y1, default=None)
-                            safe_anchor_y0 = max(prev_y1_pts + 1.5, best_block[1] - 6) if prev_y1_pts is not None else max(0, best_block[1] - 6)
+                            prev_floor = _get_prev_element_floor(qp_proc.doc[p_idx], best_block[1])
+                            safe_anchor_y0 = max(prev_floor, best_block[1] - 4.0) if prev_floor > 0 else max(0.0, best_block[1] - 4.0)
                             b_y0_1000 = int(safe_anchor_y0 / ph * 1000)
                             print(f"    [SECTION A SUBPART ANCHORED] Q{raw_qnum} anchored to marker ({target_marker}) at norm={b_y0_1000} (was {box_1000[0]})", flush=True)
                             box_1000[0] = b_y0_1000
@@ -1573,7 +1753,9 @@ def run_extraction(
                                     header_block = b
                                     break
                         if header_block:
-                            h_y0_1000 = int(max(0, header_block[1] - 8) / ph * 1000)
+                            prev_floor = _get_prev_element_floor(qp_proc.doc[p_idx], header_block[1])
+                            safe_h_y0 = max(prev_floor, header_block[1] - 6.0) if prev_floor > 0 else max(0.0, header_block[1] - 6.0)
+                            h_y0_1000 = int(safe_h_y0 / ph * 1000)
                             print(f"    [SECTION A STANDALONE ANCHORED] Q{raw_qnum} anchored to header at norm={h_y0_1000} (was {box_1000[0]})", flush=True)
                             box_1000[0] = h_y0_1000
 
@@ -1665,8 +1847,10 @@ def run_extraction(
                                             best_dist = dist
                                             best_block = b
                         if best_block:
-                            b_y0_1000 = int(max(0, best_block[1] - 8) / ph * 1000)
-                            if abs(b_y0_1000 - box_1000[0]) > 4:
+                            prev_floor = _get_prev_element_floor(qp_proc.doc[p_idx], best_block[1])
+                            safe_b_y0 = max(prev_floor, best_block[1] - 4.0) if prev_floor > 0 else max(0.0, best_block[1] - 4.0)
+                            b_y0_1000 = int(safe_b_y0 / ph * 1000)
+                            if abs(b_y0_1000 - box_1000[0]) > 2:
                                 print(f"    [SUBPART SNAPPED TO MARKER] Q{raw_qnum} anchored to ({target_marker}) at norm={b_y0_1000} (was {box_1000[0]})", flush=True)
                                 box_1000[0] = b_y0_1000
                                 q_y0_pts = (box_1000[0] / 1000.0) * ph
@@ -1722,7 +1906,7 @@ def run_extraction(
                                         break
                                 break
 
-                    # ONLY extend to Total line if this is the final subpart of raw_parent (or standalone parent)
+                    # ONLY extend to Total line if this is the final subpart of raw_parent AND compact (no giant blank gap)
                     if is_final_subpart_of_parent:
                         for b in page_blocks:
                             if b[1] >= q_y0_pts + 10:
@@ -1730,10 +1914,18 @@ def run_extraction(
                                 if m_tot_q:
                                     tot_q_num = m_tot_q.group(1)
                                     if not tot_q_num or str(tot_q_num).strip() == str(raw_parent).strip():
-                                        tot_y1_1000 = int(min(ph, b[3] + 4) / ph * 1000)
-                                        if tot_y1_1000 > box_1000[2]:
-                                            box_1000[2] = tot_y1_1000
-                                            print(f"    [SECTION B EXTENDED TO TOTAL] Q{raw_qnum} extended to Total line at norm={tot_y1_1000}", flush=True)
+                                        # Check how far above Total line the last real prompt/dot content ended
+                                        prior_content_y1 = max(
+                                            (pb[3] for pb in page_blocks
+                                             if pb[1] >= q_y0_pts and pb[3] < b[1] - 2
+                                             and pb[4].strip() and "DO NOT WRITE" not in pb[4]),
+                                            default=q_y0_pts
+                                        )
+                                        if (b[1] - prior_content_y1) <= 45.0:
+                                            tot_y1_1000 = int(min(ph, b[3] + 4) / ph * 1000)
+                                            if tot_y1_1000 > box_1000[2]:
+                                                box_1000[2] = tot_y1_1000
+                                                print(f"    [SECTION B EXTENDED TO TOTAL] Q{raw_qnum} extended to Total line at norm={tot_y1_1000}", flush=True)
 
                 # Ensure box_1000 encloses full prompt text and trailing mark indicator
                 if current_section != "A" and box_1000:
@@ -2013,33 +2205,20 @@ def run_extraction(
                         curr_active_let = (active_part_stem.get("letter") or active_part_stem.get("section_letter")) if active_part_stem else None
                         if not active_part_stem or curr_active_let != current_letter or active_part_stem.get("page_index") != p_idx or active_part_stem.get("source") != "exact_part_stem":
                             part_stem_box = [matching_part_stem["box_1000"][0], 80, matching_part_stem["box_1000"][2], 915]
-                            if current_letter == "a" and active_question_stem and active_question_stem.get("page_index") == p_idx:
-                                part_stem_box[0] = min(active_question_stem["box_1000"][0], part_stem_box[0])
-
                             stem_crop_300 = qp_proc.crop_box(
                                 p_idx,
                                 part_stem_box,
                                 dpi=300,
-                                padding=16,
-                                padding_top=16,
-                                padding_bottom=16,
+                                padding=14,
+                                padding_top=10,
+                                padding_bottom=10,
                                 clamp_horizontal=True,
                                 scan_markers=False,
                                 is_stem=True
                             )
+                            if current_section != "A":
+                                stem_crop_300 = PDFProcessor.trim_vertical_whitespace(stem_crop_300, padding_top=10, padding_bottom=10)
                             part_summary = matching_part_stem["summary"]
-                            if current_letter == "a" and active_question_stem and active_question_stem.get("parent_question") == parent_q:
-                                q_sum = active_question_stem.get("summary", "")
-                                if q_sum and q_sum not in part_summary:
-                                    part_summary = f"{q_sum} {part_summary}".strip()
-
-                                if active_question_stem.get("page_index") != p_idx:
-                                    stem_crop_300 = PDFProcessor.stitch_stem_and_question(
-                                        stem_img=active_question_stem["stem_img"],
-                                        question_img=stem_crop_300,
-                                        stem_label=f"QUESTION {parent_q} STEM / SHARED CONTEXT",
-                                        question_label=f"QUESTION {parent_q}({current_letter.upper()}) CONTEXT"
-                                    )
 
                             active_part_stem = {
                                 "parent_question": matching_part_stem.get("parent_question") or parent_q,
@@ -2055,23 +2234,45 @@ def run_extraction(
                             print(f"    [PART STEM ACTIVATED] Q{parent_q}({current_letter}): '{active_part_stem['summary']}'", flush=True)
 
                         # If box_1000 included the stem at the top, adjust box_1000[0] to start below the stem
+                        # while guaranteeing the subpart's own label (e.g. (i), (ii)) is NEVER cropped out!
                         if box_1000[0] <= matching_part_stem["box_1000"][2]:
-                            box_1000[0] = max(box_1000[0], matching_part_stem["box_1000"][2] + 2)
+                            new_top = max(box_1000[0], matching_part_stem["box_1000"][2] + 2)
+                            if m_sub_parts:
+                                _tm = m_sub_parts[-1]
+                                _mp = re.compile(rf"^\s*(?:\d{{1,2}}[:.]?\s*)?(?:\([a-z]\)\s*)?\*?\s*\({re.escape(_tm)}\)")
+                                _m_blocks = [
+                                    b for b in qp_proc.doc[p_idx].get_text("blocks")
+                                    if b[0] < 120 and _mp.search(b[4].strip())
+                                    and b[1] >= matching_part_stem["box_1000"][2] / 1000.0 * ph - 8
+                                ]
+                                if _m_blocks:
+                                    _m_y0_norm = int(max(0.0, _m_blocks[0][1] - 3.0) / ph * 1000)
+                                    new_top = min(new_top, _m_y0_norm)
+                            box_1000[0] = new_top
 
                 # Two-Level Stem Resolution:
-                # 1. Prefer matching part stem for current letter (only if question has roman subparts)
-                # 2. Fall back to question-level stem for parent question
-                active_stem = None
-                stem_level = None
+                # Keep BOTH root_stem_obj (parent question stem) AND part_stem_obj (intermediate letter stem)
+                # so nested subparts (e.g. 24(e)(ii), 17(b)(ii)) inherit full context cleanly.
+                if (not active_question_stem or active_question_stem.get("parent_question") != parent_q) and parent_q in paper_question_stems:
+                    active_question_stem = paper_question_stems[parent_q]
+                root_stem_obj = (
+                    active_question_stem
+                    if (active_question_stem and active_question_stem.get("parent_question") == parent_q)
+                    else paper_question_stems.get(parent_q)
+                )
                 part_stem_let = (active_part_stem.get("letter") or active_part_stem.get("section_letter")) if active_part_stem else None
-                if active_part_stem and active_part_stem.get("parent_question") == parent_q and (not part_stem_let or part_stem_let == current_letter) and has_roman_in_q:
-                    active_stem = active_part_stem
-                    stem_level = "part"
-                elif (active_question_stem and active_question_stem.get("parent_question") == parent_q) or parent_q in paper_question_stems:
-                    if not active_question_stem and parent_q in paper_question_stems:
-                        active_question_stem = paper_question_stems[parent_q]
-                    active_stem = active_question_stem
-                    stem_level = "question"
+                part_stem_obj = (
+                    active_part_stem
+                    if (
+                        active_part_stem
+                        and active_part_stem.get("parent_question") == parent_q
+                        and (not part_stem_let or part_stem_let == current_letter)
+                        and has_roman_in_q
+                    )
+                    else None
+                )
+                active_stem = part_stem_obj if part_stem_obj is not None else root_stem_obj
+                stem_level = "part" if part_stem_obj is not None else ("question" if root_stem_obj is not None else None)
 
                 current_question_context["last_seen_qnum"] = full_qnum
                 seen_qnums.add(full_qnum)
@@ -2129,6 +2330,9 @@ def run_extraction(
                     is_mcq = False
                     question_type = "theory"
                     section = current_section
+
+                if theory_only and (current_section == "A" or is_mcq):
+                    continue
 
                 # Subpart Mark Resolution & Parent Total Isolation:
                 # 1. Look up MS mark if mark scheme matcher is available
@@ -2329,6 +2533,86 @@ def run_extraction(
                         print(f"    [PHANTOM DISCARD] Discarding phantom Q{full_qnum} (0 words in crop)", flush=True)
                         continue
 
+                # Cross-Page Same-Subpart Continuation for Chemistry Theory (e.g. Q22(b)(ii) apparatus on P21 + table/prompt on P22):
+                # When the immediately preceding page emitted this exact same subpart WITHOUT a mark indicator '(N)',
+                # stitch this page's continuation (including any top-of-page data table/intro belonging to it) seamlessly below!
+                if (
+                    current_section != "A"
+                    and last_theory_q_state is not None
+                    and last_theory_q_state.get("qid") == qid
+                    and last_theory_q_state.get("page_index") == p_idx - 1
+                    and not last_theory_q_state.get("had_mark")
+                    and os.path.exists(q_save_path)
+                ):
+                    try:
+                        # Capture any un-marked intro text / data table at top of continuation page above box_1000[0]
+                        border_top_pts = _get_page_border_top(qp_proc.doc[p_idx])
+                        cont_top_pts = box_1000[0] / 1000.0 * ph
+                        page_blks = qp_proc.doc[p_idx].get_text("blocks")
+                        top_blocks = [
+                            b for b in page_blks
+                            if b[1] >= max(30.0, border_top_pts - 2.0) and b[3] <= cont_top_pts + 8.0
+                            and b[4].strip() and "DO NOT WRITE" not in b[4] and "*P" not in b[4]
+                            and not re.match(r"^\s*\([a-z]\)|^\s*\([ivx]+\)", b[4].strip())
+                        ]
+                        if top_blocks:
+                            earliest_y0 = min(b[1] for b in top_blocks)
+                            cont_top_pts = min(cont_top_pts, max(border_top_pts, earliest_y0 - 4.0))
+                        try:
+                            for t in qp_proc.doc[p_idx].find_tables().tables:
+                                if t.bbox[1] >= max(30.0, border_top_pts - 2.0) and t.bbox[3] <= (box_1000[0] / 1000.0 * ph) + 15.0:
+                                    cont_top_pts = min(cont_top_pts, max(border_top_pts, t.bbox[1] - 4.0))
+                        except Exception:
+                            pass
+
+                        cont_box = [int(cont_top_pts / ph * 1000), 60, box_1000[2], 940]
+                        cont_crop_300 = qp_proc.crop_box(
+                            p_idx, cont_box, dpi=300,
+                            padding=14, padding_top=10, padding_bottom=16,
+                            clamp_horizontal=True, current_qnum=full_qnum, is_mcq=False
+                        )
+                        cont_crop_300 = PDFProcessor.trim_vertical_whitespace(cont_crop_300, padding_top=12, padding_bottom=16)
+                        prev_img = Image.open(q_save_path).convert("RGB")
+                        stitched_cont = PDFProcessor.stitch_blocks_clean(
+                            [prev_img, cont_crop_300],
+                            gap_px=20,
+                            skipped_between=[False],
+                            outer_margin_px=16
+                        )
+                        stitched_cont.save(q_save_path, "PNG", optimize=True)
+
+                        # Re-extract QP marks from continuation text & validate MS match
+                        cont_clip = pymupdf.Rect(cont_box[1]/1000*pw, cont_box[0]/1000*ph, cont_box[3]/1000*pw, cont_box[2]/1000*ph)
+                        cont_text = qp_proc.doc[p_idx].get_text("text", clip=cont_clip)
+                        qp_cont_marks = extract_qp_mark_count(cont_text)
+                        ms_filename = f"{qid}_ms.png"
+                        ms_save_path = os.path.join(ms_out_dir, ms_filename)
+                        if ms_matcher:
+                            ms_found = ms_matcher.crop_for_question(
+                                full_qnum, ms_save_path,
+                                qp_marks=qp_cont_marks,
+                                qp_text=f"{last_theory_q_state.get('text', '')}\n{cont_text}"
+                            )
+                            m_info = ms_matcher.last_match_info or {}
+                            if qid in dataset_map:
+                                final_m = qp_cont_marks if qp_cont_marks else (m_info.get("ms_marks") or dataset_map[qid].get("marks", marks))
+                                if m_info.get("ms_marks") and not m_info.get("mark_mismatch"):
+                                    final_m = m_info["ms_marks"]
+                                dataset_map[qid]["marks"] = final_m
+                                dataset_map[qid]["qpMarks"] = qp_cont_marks
+                                dataset_map[qid]["msMarks"] = m_info.get("ms_marks")
+                                dataset_map[qid]["markMismatch"] = bool(m_info.get("mark_mismatch"))
+                                if ms_found:
+                                    dataset_map[qid]["markSchemeImagePath"] = f"/extracted/mark_schemes/{ms_filename}"
+
+                        last_theory_q_state["had_mark"] = bool(qp_cont_marks)
+                        last_theory_q_state["page_index"] = p_idx
+                        paper_dedup_scores[qid] = max(paper_dedup_scores.get(qid, 0.0), q_score + 100.0)
+                        print(f"    -> [CROSS-PAGE SUBPART STITCHED] Appended P{p_idx+1} continuation (table+prompt) to Q{full_qnum} ({qp_cont_marks or marks}m)", flush=True)
+                        continue
+                    except Exception as e:
+                        print(f"    Warning: Cross-page continuation stitch failed for Q{full_qnum}: {e}", flush=True)
+
                 if qid in paper_dedup_scores:
                     existing_score = paper_dedup_scores[qid]
                     if is_mcq or current_section == "A":
@@ -2346,8 +2630,31 @@ def run_extraction(
                 stem_summary = None
 
                 try:
-                    # Crop sub-question at 300 DPI with +40px bottom padding
-                    sub_crop_300 = qp_proc.crop_box(p_idx, box_1000, dpi=300, padding=20, padding_bottom=40, clamp_horizontal=True, current_qnum=full_qnum, is_mcq=is_mcq)
+                    # Crop sub-question at 300 DPI (clean tight margins & outer-border stripping for both MCQ and Theory)
+                    if is_mcq or current_section == "A":
+                        # If a root MCQ stem sits above this subpart on the same page, guarantee zero Y-overlap
+                        same_page_mcq_stem = (
+                            active_question_stem
+                            if (active_question_stem and active_question_stem.get("parent_question") == parent_q and active_question_stem.get("page_index") == p_idx and active_question_stem.get("box_1000"))
+                            else (paper_question_stems.get(parent_q) if (parent_q in paper_question_stems and paper_question_stems[parent_q].get("page_index") == p_idx and paper_question_stems[parent_q].get("box_1000")) else None)
+                        )
+                        min_mcq_top_pts = None
+                        if same_page_mcq_stem is not None and (bool(sub_part) or full_qnum != parent_q):
+                            stem_bot_pts = same_page_mcq_stem["box_1000"][2] / 1000.0 * ph
+                            if box_1000[0] / 1000.0 * ph >= stem_bot_pts - 8.0:
+                                min_mcq_top_pts = stem_bot_pts + 1.0
+                        sub_crop_300 = qp_proc.crop_box(
+                            p_idx, box_1000, dpi=300,
+                            padding=16, padding_top=10, padding_bottom=32,
+                            clamp_horizontal=True, current_qnum=full_qnum, is_mcq=is_mcq,
+                            min_allowed_top_pts=min_mcq_top_pts
+                        )
+                        sub_crop_300 = PDFProcessor.strip_top_page_frame_border(sub_crop_300)
+                        sub_crop_300 = PDFProcessor.strip_bottom_divider_rule(sub_crop_300)
+                    else:
+                        sub_crop_300 = qp_proc.crop_box(p_idx, box_1000, dpi=300, padding=14, padding_top=10, padding_bottom=16, clamp_horizontal=True, current_qnum=full_qnum, is_mcq=False)
+                        sub_crop_300 = PDFProcessor.strip_top_page_frame_border(sub_crop_300)
+                        sub_crop_300 = PDFProcessor.trim_vertical_whitespace(sub_crop_300, padding_top=14, padding_bottom=18)
 
                     is_same_page_stem = (active_stem is not None and active_stem.get("page_index") == p_idx)
                     is_first_subpart = (
@@ -2365,13 +2672,6 @@ def run_extraction(
                             is_overlapping_stem = True
                             print(f"    [OVERLAP SUPPRESSION] Vertical overlap {overlap_ratio:.1%} > 15% with stem on same page. Suppressing stitch for Q{full_qnum}.", flush=True)
 
-                    # Duplicate stem detection:
-                    # A question is ONLY a duplicate of the stem if:
-                    # 1. It does NOT have its own question content extending below the stem (ymax <= stem_ymax + 40)
-                    # 2. It starts at or near the top of the stem (ymin <= stem_ymin + 20)
-                    # 3. Its vertical overlap with the stem is > 80%.
-                    # If a question extends significantly past the stem (e.g. contains subpart prompt, options, answer lines),
-                    # it is an actual sub-question (like Q7(a) or Q21(a)), NEVER a duplicate stem!
                     is_duplicate_stem = False
                     subpart_marker_present = bool(re.search(r"\([ivx]+\)", full_qnum.lower())) or bool(re.search(r"\([a-z]\)\s*\([ivx]+\)", q_text.lower()))
                     if not is_first_subpart and active_stem is not None and is_same_page_stem and active_stem.get("box_1000"):
@@ -2413,50 +2713,186 @@ def run_extraction(
                         stem_summary = (stem_obj or {}).get("summary", "")
                         stem_to_stitch = (active_stem or {}).get("stem_img") or (active_question_stem or {}).get("stem_img") or (paper_question_stems.get(parent_q, {})).get("stem_img")
                         if current_section == "A":
-                            # Section A Multi-Part MCQ: Stitch active_question_stem above each subpart (1(a), 1(b), 1(c))
-                            s_label = f"QUESTION {parent_q} CONTEXT"
-                            if stem_to_stitch is not None:
-                                stitched_img = PDFProcessor.stitch_stem_and_question(
-                                    stem_img=stem_to_stitch,
-                                    question_img=sub_crop_300,
-                                    stem_label=s_label,
-                                    question_label=f"QUESTION {full_qnum} ({marks} mark{'s' if marks > 1 else ''})"
+                            # Section A Multi-Part MCQ:
+                            # 1. Single seamless PDF crop whenever root MCQ stem and target subpart are contiguous on the same page
+                            #    (eliminates any possibility of duplicated diagram/text overlap slices).
+                            # 2. Non-adjacent parts ((b), (c), or cross-page): clean 20px pure-white vertical stitch, zero banners.
+                            mcq_stem_obj = None
+                            if active_question_stem and active_question_stem.get("parent_question") == parent_q:
+                                mcq_stem_obj = active_question_stem
+                            elif parent_q in paper_question_stems:
+                                mcq_stem_obj = paper_question_stems[parent_q]
+                            elif stem_obj and stem_obj.get("parent_question") == parent_q:
+                                mcq_stem_obj = stem_obj
+
+                            mcq_stem_contiguous = (
+                                mcq_stem_obj is not None
+                                and mcq_stem_obj.get("page_index") == p_idx
+                                and mcq_stem_obj.get("box_1000") is not None
+                                and _are_regions_contiguous_on_page(
+                                    qp_proc.doc[p_idx],
+                                    mcq_stem_obj["box_1000"][2] / 1000.0 * ph,
+                                    box_1000[0] / 1000.0 * ph
                                 )
+                            )
+
+                            if mcq_stem_contiguous:
+                                merged_mcq_box = [mcq_stem_obj["box_1000"][0], box_1000[1], box_1000[2], box_1000[3]]
+                                seamless_mcq = qp_proc.crop_box(
+                                    p_idx, merged_mcq_box, dpi=300,
+                                    padding=16, padding_top=10, padding_bottom=32,
+                                    clamp_horizontal=True, scan_after_y=box_1000[0],
+                                    current_qnum=full_qnum, is_mcq=True
+                                )
+                                seamless_mcq = PDFProcessor.strip_top_page_frame_border(seamless_mcq)
+                                seamless_mcq = PDFProcessor.strip_bottom_divider_rule(seamless_mcq)
+                                seamless_mcq = PDFProcessor.trim_vertical_whitespace(seamless_mcq, padding_top=16, padding_bottom=18)
+                                seamless_mcq.save(q_save_path, "PNG", optimize=True)
+                                if active_stem:
+                                    active_stem["subparts_seen"] = active_stem.get("subparts_seen", 0) + 1
+                                if active_question_stem and active_question_stem is not active_stem and active_question_stem.get("parent_question") == parent_q:
+                                    active_question_stem["subparts_seen"] = active_question_stem.get("subparts_seen", 0) + 1
+                                print(f"    -> [SECTION A SEAMLESS CONTIGUOUS MCQ] Saved Q{full_qnum} ({marks}m) as single native PDF crop", flush=True)
+                            elif stem_to_stitch is not None:
+                                clean_stem = PDFProcessor.strip_top_page_frame_border(stem_to_stitch, top_margin_px=10)
+                                stitched_img = PDFProcessor.stitch_blocks_clean(
+                                    [clean_stem, sub_crop_300],
+                                    gap_px=20,
+                                    skipped_between=[False],
+                                    outer_margin_px=16
+                                )
+                                stitched_img = PDFProcessor.strip_top_page_frame_border(stitched_img)
+                                stitched_img = PDFProcessor.strip_bottom_divider_rule(stitched_img)
                                 stitched_img.save(q_save_path, "PNG", optimize=True)
                                 if active_stem:
                                     active_stem["subparts_seen"] = active_stem.get("subparts_seen", 0) + 1
                                 if active_question_stem and active_question_stem is not active_stem and active_question_stem.get("parent_question") == parent_q:
                                     active_question_stem["subparts_seen"] = active_question_stem.get("subparts_seen", 0) + 1
-                                print(f"    -> [SECTION A STITCHED MCQ STEM] Saved Q{full_qnum} ({marks}m) with parent stem", flush=True)
+                                print(f"    -> [SECTION A CLEAN STITCHED MCQ] Saved Q{full_qnum} ({marks}m) cleanly with parent stem (no banners)", flush=True)
                             else:
                                 sub_crop_300.save(q_save_path, "PNG", optimize=True)
                                 print(f"    -> Saved Q{full_qnum} ({marks}m) (stem image missing)", flush=True)
                         else:
-                            # INDEPENDENT SUB-QUESTION STITCH (NO CUMULATIVE SIBLING POLLUTION):
-                            # For all sub-parts (including the first subpart (a)/(a)(i)) or cross-page stems,
-                            # stitch [stem] + [target subpart prompt]!
-                            # sub_crop_300 contains ONLY this subpart's trimmed prompt.
-                            stem_let = (stem_obj or {}).get("letter") or (stem_obj or {}).get("section_letter")
-                            if stem_level == "part" and stem_let:
-                                s_label = f"QUESTION {parent_q}({stem_let.upper()}) STEM / CONTEXT"
-                            else:
-                                s_label = f"QUESTION {parent_q} STEM / SHARED CONTEXT"
-                            if stem_to_stitch is not None:
-                                stitched_img = PDFProcessor.stitch_stem_and_question(
-                                    stem_img=stem_to_stitch,
-                                    question_img=sub_crop_300,
-                                    stem_label=s_label,
-                                    question_label=f"QUESTION {full_qnum} ({marks} mark{'s' if marks > 1 else ''})"
+                            # CHEMISTRY THEORY:
+                            # 1. Single seamless PDF crop whenever parent stem (+ part stem) and target subpart are contiguous on the same page
+                            # 2. Full 2-tier inheritance: root stem + intermediate part stem (when present) + target subpart
+                            # 3. Clean native stitching (22px white padding + subtle 1px #E5E7EB dashed hairline only when content was skipped)
+                            has_root = root_stem_obj is not None and root_stem_obj.get("stem_img") is not None
+                            has_part = part_stem_obj is not None and part_stem_obj is not root_stem_obj and part_stem_obj.get("stem_img") is not None
+
+                            if has_root and has_part:
+                                r_sum = root_stem_obj.get("summary", "")
+                                p_sum = part_stem_obj.get("summary", "")
+                                stem_summary = f"{r_sum} | {p_sum}".strip(" |")
+
+                            q_y0_pts_cur = box_1000[0] / 1000.0 * ph
+
+                            part_contiguous_with_q = (
+                                has_part
+                                and part_stem_obj.get("page_index") == p_idx
+                                and _are_regions_contiguous_on_page(
+                                    qp_proc.doc[p_idx],
+                                    part_stem_obj["box_1000"][2] / 1000.0 * ph,
+                                    q_y0_pts_cur
                                 )
-                                stitched_img.save(q_save_path, "PNG", optimize=True)
-                                if active_stem:
-                                    active_stem["subparts_seen"] = active_stem.get("subparts_seen", 0) + 1
-                                if active_question_stem and active_question_stem is not active_stem and active_question_stem.get("parent_question") == parent_q:
-                                    active_question_stem["subparts_seen"] = active_question_stem.get("subparts_seen", 0) + 1
-                                print(f"    -> [INDEPENDENT STITCHED STEM] Saved Q{full_qnum} ({marks}m) with stem (subparts seen: {(stem_obj or {}).get('subparts_seen', 1)})", flush=True)
+                            )
+                            root_contiguous_with_part = (
+                                has_root and has_part
+                                and root_stem_obj.get("page_index") == p_idx
+                                and part_stem_obj.get("page_index") == p_idx
+                                and _are_regions_contiguous_on_page(
+                                    qp_proc.doc[p_idx],
+                                    root_stem_obj["box_1000"][2] / 1000.0 * ph,
+                                    part_stem_obj["box_1000"][0] / 1000.0 * ph
+                                )
+                            )
+                            root_contiguous_with_q = (
+                                has_root and not has_part
+                                and root_stem_obj.get("page_index") == p_idx
+                                and _are_regions_contiguous_on_page(
+                                    qp_proc.doc[p_idx],
+                                    root_stem_obj["box_1000"][2] / 1000.0 * ph,
+                                    q_y0_pts_cur
+                                )
+                            )
+
+                            if (has_root and has_part and root_contiguous_with_part and part_contiguous_with_q) or root_contiguous_with_q:
+                                # Single seamless native PDF crop from root stem top to target subpart bottom!
+                                merged_box = [root_stem_obj["box_1000"][0], box_1000[1], box_1000[2], box_1000[3]]
+                                seamless_crop = qp_proc.crop_box(
+                                    p_idx, merged_box, dpi=300,
+                                    padding=14, padding_top=10, padding_bottom=16,
+                                    clamp_horizontal=True, scan_after_y=box_1000[0],
+                                    current_qnum=full_qnum, is_mcq=False
+                                )
+                                seamless_crop = PDFProcessor.trim_vertical_whitespace(seamless_crop, padding_top=14, padding_bottom=18)
+                                seamless_crop.save(q_save_path, "PNG", optimize=True)
+                                print(f"    -> [SEAMLESS CONTIGUOUS CROP] Saved Q{full_qnum} ({marks}m) as single native PDF crop", flush=True)
+                            elif has_part and part_contiguous_with_q:
+                                # Part stem + target subpart contiguous on same page -> single seamless crop for them,
+                                # cleanly stitched below root stem (if root stem exists on an earlier page / above)
+                                merged_part_box = [part_stem_obj["box_1000"][0], box_1000[1], box_1000[2], box_1000[3]]
+                                merged_part_crop = qp_proc.crop_box(
+                                    p_idx, merged_part_box, dpi=300,
+                                    padding=14, padding_top=10, padding_bottom=16,
+                                    clamp_horizontal=True, scan_after_y=box_1000[0],
+                                    current_qnum=full_qnum, is_mcq=False
+                                )
+                                merged_part_crop = PDFProcessor.trim_vertical_whitespace(merged_part_crop, padding_top=12, padding_bottom=18)
+                                if has_root:
+                                    stitched_img = PDFProcessor.stitch_blocks_clean(
+                                        [root_stem_obj["stem_img"], merged_part_crop],
+                                        gap_px=22,
+                                        skipped_between=[True],
+                                        outer_margin_px=16
+                                    )
+                                    stitched_img.save(q_save_path, "PNG", optimize=True)
+                                    print(f"    -> [CLEAN 2-BLOCK STITCH] Saved Q{full_qnum} ({marks}m) [root stem + seamless part&sub]", flush=True)
+                                else:
+                                    merged_part_crop.save(q_save_path, "PNG", optimize=True)
+                                    print(f"    -> [SEAMLESS PART+SUB CROP] Saved Q{full_qnum} ({marks}m)", flush=True)
                             else:
-                                sub_crop_300.save(q_save_path, "PNG", optimize=True)
-                                print(f"    -> Saved Q{full_qnum} ({marks}m) (stem image missing)", flush=True)
+                                # Non-adjacent blocks: clean vertical stack with 22px white padding + subtle #E5E7EB dashed hairline
+                                blocks_to_stitch: List[Image.Image] = []
+                                skipped_flags: List[bool] = []
+                                if has_root and has_part and root_contiguous_with_part:
+                                    # Root + Part are contiguous on same page, only target subpart is separated (e.g. skipping (i))
+                                    rp_box = [root_stem_obj["box_1000"][0], 80, part_stem_obj["box_1000"][2], 915]
+                                    rp_crop = qp_proc.crop_box(
+                                        root_stem_obj["page_index"], rp_box, dpi=300,
+                                        padding=14, padding_top=10, padding_bottom=10,
+                                        clamp_horizontal=True, scan_markers=False, is_stem=True
+                                    )
+                                    blocks_to_stitch = [rp_crop, sub_crop_300]
+                                    skipped_flags = [True]
+                                else:
+                                    if has_root:
+                                        blocks_to_stitch.append(root_stem_obj["stem_img"])
+                                    if has_part:
+                                        if blocks_to_stitch:
+                                            skipped_flags.append(True)
+                                        blocks_to_stitch.append(part_stem_obj["stem_img"])
+                                    if blocks_to_stitch:
+                                        skipped_flags.append(True)
+                                    blocks_to_stitch.append(sub_crop_300)
+
+                                if len(blocks_to_stitch) > 1:
+                                    stitched_img = PDFProcessor.stitch_blocks_clean(
+                                        blocks_to_stitch,
+                                        gap_px=22,
+                                        skipped_between=skipped_flags,
+                                        outer_margin_px=16
+                                    )
+                                    stitched_img.save(q_save_path, "PNG", optimize=True)
+                                    print(f"    -> [CLEAN {len(blocks_to_stitch)}-TIER STITCH] Saved Q{full_qnum} ({marks}m) cleanly (no banners)", flush=True)
+                                else:
+                                    sub_crop_300.save(q_save_path, "PNG", optimize=True)
+                                    print(f"    -> Saved Q{full_qnum} ({marks}m)", flush=True)
+
+                            if active_part_stem and active_part_stem.get("parent_question") == parent_q:
+                                active_part_stem["subparts_seen"] = active_part_stem.get("subparts_seen", 0) + 1
+                            if root_stem_obj and root_stem_obj.get("parent_question") == parent_q:
+                                root_stem_obj["subparts_seen"] = root_stem_obj.get("subparts_seen", 0) + 1
                     else:
                         # Dependent Context Stitching:
                         # For chained questions referencing prior values (e.g. Q18(b)(iv) referencing (iii) or 'Clip with (b)(iii)')
@@ -2470,16 +2906,16 @@ def run_extraction(
                                 is_prereq_ref = True
 
                         if is_prereq_ref and prev_sub:
-                            stitched_prereq = PDFProcessor.stitch_stem_and_question(
-                                stem_img=prev_sub["crop"],
-                                question_img=sub_crop_300,
-                                stem_label=f"PREREQUISITE REFERENCE: QUESTION {prev_sub['qnum']}",
-                                question_label=f"QUESTION {full_qnum} ({marks} marks)"
+                            stitched_prereq = PDFProcessor.stitch_blocks_clean(
+                                [prev_sub["crop"], sub_crop_300],
+                                gap_px=22,
+                                skipped_between=[False],
+                                outer_margin_px=16
                             )
                             stitched_prereq.save(q_save_path, "PNG", optimize=True)
                             has_stem = True
                             stem_summary = f"Prerequisite reference context from Question {prev_sub['qnum']}"
-                            print(f"    -> [PREREQUISITE STITCH] Saved Q{full_qnum} with context from Q{prev_sub['qnum']}", flush=True)
+                            print(f"    -> [PREREQUISITE STITCH] Saved Q{full_qnum} cleanly with context from Q{prev_sub['qnum']}", flush=True)
                         else:
                             sub_crop_300.save(q_save_path, "PNG", optimize=True)
                             print(f"    -> Saved Q{full_qnum} ({marks}m)", flush=True)
@@ -2495,27 +2931,58 @@ def run_extraction(
                         "crop": sub_crop_300,
                         "page_index": p_idx
                     }
+                    if current_section != "A":
+                        last_theory_q_state = {
+                            "qid": qid,
+                            "qnum": full_qnum,
+                            "page_index": p_idx,
+                            "had_mark": extract_qp_mark_count(q_text) is not None,
+                            "text": q_text,
+                        }
                 except Exception as e:
                     print(f"    Error saving question image for Q{full_qnum}: {e}", flush=True)
                     continue
 
-                # Crop matching Mark Scheme image with strict terminal matching
+                # Crop matching Mark Scheme image with strict terminal matching & QP-vs-MS mark validation
                 ms_filename = f"{qid}_ms.png"
                 ms_save_path = os.path.join(ms_out_dir, ms_filename)
                 ms_found = False
+                qp_marks_val = None if (current_section == "A" or is_mcq) else extract_qp_mark_count(q_text)
+                ms_marks_val = None
+                mark_mismatch = False
 
                 if ms_matcher:
-                    ms_found = ms_matcher.crop_for_question(full_qnum, ms_save_path)
-                    ms_mark = ms_matcher.get_mark_for_question(full_qnum)
-                    if ms_mark is not None and ms_mark > 0:
-                        if current_section == "A" or is_mcq:
-                            marks = 1
-                        else:
-                            marks = ms_mark
+                    if current_section == "A" or is_mcq:
+                        ms_found = ms_matcher.crop_for_question(full_qnum, ms_save_path)
+                        marks = 1
+                    else:
+                        ms_found = ms_matcher.crop_for_question(
+                            full_qnum, ms_save_path,
+                            qp_marks=qp_marks_val,
+                            qp_text=q_text
+                        )
+                        m_info = ms_matcher.last_match_info or {}
+                        ms_marks_val = m_info.get("ms_marks")
+                        mark_mismatch = bool(m_info.get("mark_mismatch"))
+                        if qp_marks_val is not None and qp_marks_val > 0:
+                            # Prefer QP mark when MS mark is missing or unresolved mismatch; otherwise they agree!
+                            marks = ms_marks_val if (ms_marks_val and not mark_mismatch) else qp_marks_val
+                        elif ms_marks_val is not None and ms_marks_val > 0:
+                            marks = ms_marks_val
+
                     if ms_found:
-                        print(f"       + Matched MS row for Q{full_qnum} ({marks}m)", flush=True)
+                        mismatch_tag = f" [MISMATCH: QP={qp_marks_val}m vs MS={ms_marks_val}m]" if mark_mismatch else ""
+                        print(f"       + Matched MS row for Q{full_qnum} ({marks}m){mismatch_tag}", flush=True)
                     else:
                         print(f"       - MS row not found for Q{full_qnum}", flush=True)
+
+                # Reuse cached classification from pipeline/classification_cache_chemistry.json if qid exists
+                cached_cl = chem_classification_cache.get(qid)
+                if cached_cl and cached_cl.get("mainSubtopic"):
+                    topic = cached_cl.get("mainTopic") or get_parent_topic_for_subtopic(cached_cl["mainSubtopic"]) or topic
+                    subtopic = cached_cl["mainSubtopic"]
+                    rel_subs = cached_cl.get("relatedSubtopics") or []
+                    subtopics = [subtopic] + [s for s in rel_subs if s and s != subtopic]
 
                 q_entry = {
                     "id": qid,
@@ -2546,6 +3013,10 @@ def run_extraction(
                     "questionImagePath": f"/extracted/questions/{q_filename}",
                     "markSchemeImagePath": f"/extracted/mark_schemes/{ms_filename}" if ms_found else None
                 }
+                if not is_mcq and current_section != "A":
+                    q_entry["qpMarks"] = qp_marks_val
+                    q_entry["msMarks"] = ms_marks_val
+                    q_entry["markMismatch"] = mark_mismatch
 
                 # Update dataset_map and paper_new_questions
                 dataset_map[qid] = q_entry
@@ -2656,11 +3127,12 @@ def run_extraction(
         final_list = list(dataset_map.values())
         with open(dataset_out_path, "w", encoding="utf-8") as f:
             json.dump(final_list, f, indent=2)
-        with open(root_dataset_path, "w", encoding="utf-8") as f:
-            json.dump(final_list, f, indent=2)
+        if is_default_output:
+            with open(root_dataset_path, "w", encoding="utf-8") as f:
+                json.dump(final_list, f, indent=2)
 
         # Register completed paper in manifest
-        paper_qids = [item["id"] for item in paper_new_questions]
+        paper_qids = preserved_mcq_ids + [item["id"] for item in paper_new_questions]
         manifest_mgr.record_completed_paper(pair, paper_qids)
 
         print(f">>> [CHECKPOINT SAVED] {paper_id} finished: {len(paper_qids)} questions. Dataset now has {len(dataset_map)} total questions.", flush=True)
@@ -2679,10 +3151,12 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", default="pipeline_manifest.json", help="Path to checkpointing pipeline manifest JSON")
     parser.add_argument("--unit", default=None, help="Filter by unit code or number (e.g. WCH11 or 1)")
     parser.add_argument("--series", default=None, help="Filter by series name or folder (e.g. '2026 Jan' or '2026 January')")
+    parser.add_argument("--paper", "--paper-id", dest="paper", default=None, help="Filter by paper ID or filename (e.g. 'wch12_2026_june')")
     parser.add_argument("--max-papers", type=int, default=None, help="Limit number of papers to process")
     parser.add_argument("--max-pages", type=int, default=None, help="Maximum pages to process per paper (for testing)")
     parser.add_argument("--dry-run", action="store_true", help="Preview discovered pairs and skipping status without extracting")
     parser.add_argument("--force", action="store_true", help="Force re-extraction even if already completed in manifest")
+    parser.add_argument("--theory-only", action="store_true", help="Re-extract Section B/C & practical theory questions only, preserving Section A MCQs verbatim")
 
     args = parser.parse_args()
     run_extraction(
@@ -2691,9 +3165,11 @@ if __name__ == "__main__":
         manifest_path=args.manifest,
         unit_filter=args.unit,
         series_filter=args.series,
+        paper_filter=args.paper,
         max_papers=args.max_papers,
         max_pages=args.max_pages,
         dry_run=args.dry_run,
         force=args.force,
-        process_all=args.all
+        process_all=args.all,
+        theory_only=args.theory_only
     )

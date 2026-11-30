@@ -45,12 +45,57 @@ def is_ms_header_row(row_cells) -> bool:
         or txt.strip() == "number"
     )
 
+def extract_qp_mark_count(qp_text: str) -> Optional[int]:
+    """
+    Extracts the right-aligned mark allocation e.g. '(4)' from a theory subpart's QP text.
+    Ignores '(Total for Question X = Y marks)', section totals, footers, and Roman numerals.
+    Returns the last valid mark count in 1..12, or None if not found.
+    """
+    if not qp_text:
+        return None
+    found = None
+    for raw_line in qp_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if re.search(r"total\s+for\s+(?:question|section|paper)", line, re.I):
+            continue
+        if re.search(r"use\s+this\s+space|turn\s+over|do\s+not\s+write|\*P\d+", line, re.I):
+            continue
+        m = re.search(r"(?:^|\s)\(\s*(\d{1,2})\s*\)\s*$", line)
+        if m:
+            val = int(m.group(1))
+            if 1 <= val <= 12:
+                found = val
+    return found
+
+
+_STOPWORDS = {
+    "the", "and", "for", "that", "this", "with", "from", "your", "answer", "show",
+    "give", "state", "explain", "calculate", "determine", "suggest", "describe",
+    "write", "draw", "plot", "sketch", "complete", "table", "graph", "diagram",
+    "shown", "below", "using", "into", "each", "both", "more", "than", "when",
+    "which", "what", "will", "would", "could", "should", "have", "been", "being",
+    "they", "their", "there", "these", "those", "mark", "marks", "allow", "accept",
+    "ignore", "reject", "award", "points", "makes", "reference", "following",
+}
+
+
+def _domain_tokens(text: str) -> set[str]:
+    if not text:
+        return set()
+    toks = re.findall(r"[a-zA-Z]{3,}", text.lower())
+    return {t for t in toks if t not in _STOPWORDS}
+
+
 class MSMatcher:
     def __init__(self, ms_processor: PDFProcessor, paper_id: str, cache_dir: str = ".cache/gemini"):
         self.ms_proc = ms_processor
         self.paper_id = re.sub(r"_ms$", "", paper_id)
         self.cache_dir = cache_dir
         self.entries_by_qid: Dict[str, Dict[str, Any]] = {}
+        self.all_entries_by_qid: Dict[str, List[Dict[str, Any]]] = {}
+        self.last_match_info: Dict[str, Any] = {}
         os.makedirs(cache_dir, exist_ok=True)
 
     @staticmethod
@@ -176,8 +221,6 @@ class MSMatcher:
                     num_candidates = len(q_row_candidates)
                     for c_idx, cand in enumerate(q_row_candidates):
                         cid = cand["cid"]
-                        if cid in self.entries_by_qid:
-                            continue
                         r_idx = cand["r_idx"]
 
                         if num_candidates <= 1:
@@ -215,7 +258,7 @@ class MSMatcher:
                             int(ymax / ph * 1000),
                             int(xmax / pw * 1000)
                         ]
-                        self.entries_by_qid[cid] = {
+                        entry_obj = {
                             "question_number": cid,
                             "raw_id": cand["raw_id"],
                             "page_index": p_idx,
@@ -224,6 +267,9 @@ class MSMatcher:
                             "mark": cand["mark"],
                             "row_text": " ".join(cand["cells"])
                         }
+                        self.all_entries_by_qid.setdefault(cid, []).append(entry_obj)
+                        if cid not in self.entries_by_qid:
+                            self.entries_by_qid[cid] = entry_obj
             except Exception as e:
                 pass
 
@@ -275,7 +321,7 @@ class MSMatcher:
                                     cand_mark = int(m_bm.group(1))
                                     break
 
-                        self.entries_by_qid[cid] = {
+                        entry_m2 = {
                             "question_number": cid,
                             "raw_id": match.group(1),
                             "page_index": p_idx,
@@ -283,6 +329,8 @@ class MSMatcher:
                             "mark": cand_mark,
                             "row_text": txt
                         }
+                        self.all_entries_by_qid.setdefault(cid, []).append(entry_m2)
+                        self.entries_by_qid[cid] = entry_m2
 
         # Apply paper-specific Pearson erratum remappings after full indexing
         self._apply_errata_remappings()
@@ -570,35 +618,221 @@ class MSMatcher:
             "label": "INDICATIVE CONTENT & GUIDANCE"
         }
 
-    def crop_for_question(self, question_number: str, output_path: str) -> bool:
+    def _parse_mark_from_entry_column(self, entry: Dict[str, Any]) -> Optional[int]:
         """
-        Strictly matches terminal sub-question (e.g. '14(a)' -> '14(a)', '20(b)(iv)' -> '20(b)(iv)').
-        Never falls back to a parent prefix like '20(a)' or '20'.
-        Preserves the table header at the top of the cropped card.
-        Uses scan_markers=False so guidance text and answer points are never clipped.
+        Inspects the rightmost Mark column of an indexed MS entry directly on the PDF page
+        to reliably read the total row mark (e.g. '(4)' or '4') without being fooled by
+        sub-point '(1)' ticks in the Answer column.
         """
-        target_cid = canonical_id(question_number)
+        try:
+            page_idx = entry.get("page_index")
+            if page_idx is None or page_idx >= len(self.ms_proc.doc):
+                return entry.get("mark")
+            page = self.ms_proc.doc[page_idx]
+            pw, ph = page.rect.width, page.rect.height
+            bbox = entry.get("bbox_pts")
+            if bbox:
+                x0, y0, x1, y1 = bbox
+            else:
+                b1000 = entry.get("box_1000", [0, 0, 1000, 1000])
+                y0, x0, y1, x1 = b1000[0]/1000*ph, b1000[1]/1000*pw, b1000[2]/1000*ph, b1000[3]/1000*pw
+            col_rect = pymupdf.Rect(max(x0, x1 - 70.0), max(0.0, y0 - 2.0), min(pw, x1 + 6.0), min(ph, y1 + 4.0))
+            marks_in_col = []
+            for b in page.get_text("blocks", clip=col_rect):
+                for line in b[4].splitlines():
+                    m = re.match(r"^\(?\s*(\d{1,2})\s*\)?$", line.strip())
+                    if m:
+                        v = int(m.group(1))
+                        if 1 <= v <= 12:
+                            marks_in_col.append((b[1], v))
+            if marks_in_col:
+                marks_in_col.sort(key=lambda t: t[0])
+                return marks_in_col[0][1]
+        except Exception:
+            pass
+        return entry.get("mark")
+
+    def _resolve_primary_entry(self, question_number: str) -> tuple[str, Optional[Dict[str, Any]]]:
+        clean_qnum = re.sub(r"[*]", "", question_number).strip()
+        target_cid = canonical_id(clean_qnum)
         entry = self.entries_by_qid.get(target_cid)
 
         if not entry:
-            # Fallback fuzzy match across keys using canonical_id
             for k, v in self.entries_by_qid.items():
-                if canonical_id(k) == target_cid:
+                if canonical_id(re.sub(r"[*]", "", k).strip()) == target_cid:
                     entry = v
                     break
 
         if not entry:
-            # Fallback: if target is terminal e.g. '21bi' and MS grouped under '21b'
             m_sub = re.match(r"^(\d+[a-z])([ivx]+)$", target_cid)
             if m_sub:
                 entry = self.entries_by_qid.get(m_sub.group(1))
 
         if not entry:
-            # Fallback: if target is parent e.g. '21b' and MS entry is '21bi'
             entry = self.entries_by_qid.get(f"{target_cid}i")
 
+        return target_cid, entry
+
+    def resolve_and_validate_entry(
+        self,
+        question_number: str,
+        qp_marks: Optional[int] = None,
+        qp_text: str = ""
+    ) -> Dict[str, Any]:
+        """
+        Resolves the MS entry for question_number and validates QP mark count vs MS mark count.
+        If a mismatch is detected, logs a high-priority warning and attempts automated re-alignment
+        across: (1) direct Mark-column re-parse, (2) alternate indexed occurrences for the same CID,
+        and (3) same-parent sibling candidates with matching mark count and higher domain-token overlap.
+        """
+        target_cid, entry = self._resolve_primary_entry(question_number)
         if not entry:
+            info = {
+                "matched": False,
+                "entry": None,
+                "target_cid": target_cid,
+                "matched_cid": None,
+                "qp_marks": qp_marks,
+                "ms_marks": None,
+                "mark_mismatch": False,
+                "realigned": False,
+                "warning": None,
+            }
+            self.last_match_info = info
+            return info
+
+        ms_marks = entry.get("mark")
+        if ms_marks is None:
+            col_mark = self._parse_mark_from_entry_column(entry)
+            if col_mark is not None:
+                entry["mark"] = col_mark
+                ms_marks = col_mark
+
+        realigned = False
+        warning = None
+
+        if qp_marks is not None and qp_marks > 0 and ms_marks is not None and ms_marks != qp_marks:
+            # Step 1: Verify Mark column directly on the matched entry first
+            col_mark = self._parse_mark_from_entry_column(entry)
+            if col_mark == qp_marks:
+                entry["mark"] = col_mark
+                ms_marks = col_mark
+                realigned = True
+                print(
+                    f"    [MARK COLUMN FIXED] {self.paper_id} Q{question_number}: "
+                    f"MS Mark column confirmed {col_mark}m (matched QP={qp_marks}m)",
+                    flush=True
+                )
+            else:
+                print(
+                    f"    [MARK MISMATCH WARNING] {self.paper_id} Q{question_number}: "
+                    f"QP={qp_marks}m vs MS={ms_marks}m (MS raw='{entry.get('raw_id')}', "
+                    f"P{entry.get('page_index', 0) + 1}). Attempting re-alignment...",
+                    flush=True
+                )
+                # Step 2: Check alternate occurrences under the exact same canonical ID
+                alt_matched = None
+                for alt in self.all_entries_by_qid.get(target_cid, []):
+                    if alt is entry:
+                        continue
+                    alt_m = alt.get("mark") or self._parse_mark_from_entry_column(alt)
+                    if alt_m == qp_marks:
+                        alt["mark"] = alt_m
+                        alt_matched = alt
+                        break
+
+                if alt_matched is not None:
+                    entry = alt_matched
+                    ms_marks = qp_marks
+                    realigned = True
+                    print(
+                        f"    [MARK REALIGNED - ALT OCCURRENCE] {self.paper_id} Q{question_number}: "
+                        f"Switched to P{entry.get('page_index', 0) + 1} row ({ms_marks}m)",
+                        flush=True
+                    )
+                else:
+                    # Step 3: Check same-parent sibling candidates with matching mark AND stronger text overlap
+                    m_parent = re.match(r"^(\d+)", target_cid)
+                    if m_parent and qp_text:
+                        parent_num = m_parent.group(1)
+                        qp_toks = _domain_tokens(qp_text)
+                        base_toks = _domain_tokens(entry.get("row_text", ""))
+                        base_overlap = len(qp_toks & base_toks)
+                        best_cand = None
+                        best_score = base_overlap
+                        for cid_k, cand_list in self.all_entries_by_qid.items():
+                            if cid_k == target_cid:
+                                continue
+                            m_cp = re.match(r"^(\d+)", cid_k)
+                            if not m_cp or m_cp.group(1) != parent_num:
+                                continue
+                            for cand in cand_list:
+                                cm = cand.get("mark") or self._parse_mark_from_entry_column(cand)
+                                if cm != qp_marks:
+                                    continue
+                                cand_toks = _domain_tokens(cand.get("row_text", ""))
+                                overlap = len(qp_toks & cand_toks)
+                                if overlap >= 2 and overlap > best_score:
+                                    best_score = overlap
+                                    best_cand = cand
+                        if best_cand is not None:
+                            entry = best_cand
+                            ms_marks = qp_marks
+                            realigned = True
+                            print(
+                                f"    [MARK REALIGNED - SIBLING MATCH] {self.paper_id} Q{question_number}: "
+                                f"Re-aligned to MS '{entry.get('raw_id')}' on P{entry.get('page_index', 0) + 1} "
+                                f"({ms_marks}m, token overlap {best_score} vs {base_overlap})",
+                                flush=True
+                            )
+
+                if not realigned:
+                    warning = (
+                        f"QP={qp_marks}m vs MS={ms_marks}m "
+                        f"(matched MS '{entry.get('raw_id')}' on P{entry.get('page_index', 0) + 1})"
+                    )
+                    print(
+                        f"    [MARK MISMATCH UNRESOLVED] {self.paper_id} Q{question_number}: {warning}",
+                        flush=True
+                    )
+
+        mark_mismatch = bool(
+            qp_marks is not None and qp_marks > 0
+            and ms_marks is not None and ms_marks != qp_marks
+        )
+        info = {
+            "matched": True,
+            "entry": entry,
+            "target_cid": target_cid,
+            "matched_cid": entry.get("question_number"),
+            "matched_raw_id": entry.get("raw_id"),
+            "qp_marks": qp_marks,
+            "ms_marks": ms_marks,
+            "mark_mismatch": mark_mismatch,
+            "realigned": realigned,
+            "warning": warning,
+        }
+        self.last_match_info = info
+        return info
+
+    def crop_for_question(
+        self,
+        question_number: str,
+        output_path: str,
+        qp_marks: Optional[int] = None,
+        qp_text: str = ""
+    ) -> bool:
+        """
+        Strictly matches terminal sub-question (e.g. '14(a)' -> '14(a)', '20(b)(iv)' -> '20(b)(iv)').
+        Validates QP mark count against MS mark count and attempts re-alignment on mismatch.
+        Preserves the table header at the top of the cropped card.
+        Uses scan_markers=False so guidance text and answer points are never clipped.
+        """
+        val = self.resolve_and_validate_entry(question_number, qp_marks=qp_marks, qp_text=qp_text)
+        if not val["matched"] or not val["entry"]:
             return False
+        entry = val["entry"]
+        target_cid = val["matched_cid"] or val["target_cid"]
 
         page_idx = entry["page_index"]
         box_1000 = list(entry["box_1000"])

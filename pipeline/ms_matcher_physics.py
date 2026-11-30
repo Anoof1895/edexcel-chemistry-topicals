@@ -291,7 +291,7 @@ class MSMatcherPhysics(MSMatcher):
                     elif re.search(r"indicative\s+content|lines\s+of\s+reasoning", row_text, re.I):
                         mark = 6
 
-                self.entries_by_qid[cid] = {
+                entry_emb = {
                     "question_number": cid,
                     "raw_id": lab["raw"],
                     "page_index": p_idx,
@@ -302,6 +302,8 @@ class MSMatcherPhysics(MSMatcher):
                     "mark": mark,
                     "row_text": row_text,
                 }
+                self.all_entries_by_qid.setdefault(cid, []).append(entry_emb)
+                self.entries_by_qid[cid] = entry_emb
 
                 # Section A (explanatory format): "The only correct answer is X", paired with Col-0 number
                 if cid.isdigit() and 1 <= int(cid) <= 10 and not is_practical_unit:
@@ -500,8 +502,6 @@ class MSMatcherPhysics(MSMatcher):
                     num_candidates = len(q_row_candidates)
                     for c_idx, cand in enumerate(q_row_candidates):
                         cid = cand["cid"]
-                        if cid in self.entries_by_qid:
-                            continue
                         r_idx = cand["r_idx"]
 
                         if num_candidates <= 1:
@@ -541,7 +541,7 @@ class MSMatcherPhysics(MSMatcher):
                             int(xmax / pw * 1000)
                         ]
                         row_text = " ".join(cand["cells"])
-                        self.entries_by_qid[cid] = {
+                        entry_p = {
                             "question_number": cid,
                             "raw_id": cand["raw_id"],
                             "page_index": p_idx,
@@ -554,11 +554,14 @@ class MSMatcherPhysics(MSMatcher):
                             "mark": cand["mark"],
                             "row_text": row_text
                         }
+                        self.all_entries_by_qid.setdefault(cid, []).append(entry_p)
+                        if cid not in self.entries_by_qid:
+                            self.entries_by_qid[cid] = entry_p
 
                         # If Section A MCQ (1 to 10), extract answer key immediately
                         if cid.isdigit() and 1 <= int(cid) <= 10 and not is_practical_unit:
                             ans_key = extract_mcq_key_from_text(row_text)
-                            if ans_key:
+                            if ans_key and cid not in self.mcq_answers:
                                 self.mcq_answers[cid] = ans_key
             except Exception:
                 pass
@@ -597,7 +600,7 @@ class MSMatcherPhysics(MSMatcher):
                         ymax_1000 = int(min(ph, row_bottom_pts) / ph * 1000)
                         box_1000 = [ymin_1000, 60, ymax_1000, 940]
                         mark_val = 1 if (cid.isdigit() and int(cid) <= 10 and not is_practical_unit) else None
-                        self.entries_by_qid[cid] = {
+                        entry_p2 = {
                             "question_number": cid,
                             "raw_id": match.group(1),
                             "page_index": p_idx,
@@ -606,6 +609,8 @@ class MSMatcherPhysics(MSMatcher):
                             "mark": mark_val,
                             "row_text": txt
                         }
+                        self.all_entries_by_qid.setdefault(cid, []).append(entry_p2)
+                        self.entries_by_qid[cid] = entry_p2
                         if cid.isdigit() and 1 <= int(cid) <= 10 and not is_practical_unit:
                             ans_key = extract_mcq_key_from_text(txt)
                             if ans_key:
@@ -735,49 +740,39 @@ class MSMatcherPhysics(MSMatcher):
             "label": "MARK SCHEME (CONTINUED)"
         }
 
-    def crop_for_question(self, question_number: str, output_path: str) -> bool:
+    def _resolve_primary_entry(self, question_number: str) -> tuple[str, Optional[Dict[str, Any]]]:
+        clean_qnum = re.sub(r"[*]", "", question_number).strip()
+        target_cid = canonical_id(clean_qnum)
+        entry = self._resolve_entry(clean_qnum)
+        return target_cid, entry
+
+    def crop_for_question(
+        self,
+        question_number: str,
+        output_path: str,
+        qp_marks: Optional[int] = None,
+        qp_text: str = ""
+    ) -> bool:
         """
         Physics-specific mark scheme cropping:
         - Strict question number matching handling compound sub-parts: 15(a), 15(b)(i), 18(c)(iii)
+        - Automated QP-vs-MS mark validation with warning + re-alignment fallback on mismatch
         - Strips leading lone mark integers PyMuPDF prepends to Col0 blocks
         - Strict table row boundary clamping: snaps y0 to row top and y1 to row bottom
         - Clamps internal rows to row divider so top padding never bleeds into preceding row
         - Blocks [INTER-TABLE MS DIAGRAM] from crossing into subsequent question rows in the same table
         - Preserves multi-page calculation continuation stitching (16(c), 17(c))
         """
+        val = self.resolve_and_validate_entry(question_number, qp_marks=qp_marks, qp_text=qp_text)
+        if not val["matched"] or not val["entry"]:
+            return False
+        entry = val["entry"]
+        target_cid = val["matched_cid"] or val["target_cid"]
+
         if self.embedded_qp_layout:
-            entry = self._resolve_entry(question_number)
-            if not entry or "embedded_rect" not in entry:
+            if "embedded_rect" not in entry:
                 return False
             return self._crop_embedded(entry, output_path)
-
-        clean_qnum = re.sub(r"[*]", "", question_number).strip()
-        target_cid = canonical_id(clean_qnum)
-        entry = self.entries_by_qid.get(target_cid)
-
-        if not entry:
-            # Fallback fuzzy match across keys using canonical_id
-            for k, v in self.entries_by_qid.items():
-                if canonical_id(re.sub(r"[*]", "", k).strip()) == target_cid:
-                    entry = v
-                    break
-
-        if not entry:
-            # Fallback: if target is terminal e.g. '21bi' and MS grouped under '21b'
-            m_sub = re.match(r"^(\d+[a-z])([ivx]+)$", target_cid)
-            if m_sub:
-                entry = self.entries_by_qid.get(m_sub.group(1))
-
-        if not entry:
-            # Fallback: if target is parent e.g. '21b' and MS entry is '21bi'
-            entry = self.entries_by_qid.get(f"{target_cid}i")
-
-        if not entry:
-            # Fallback: if target is standalone question e.g. '15' and MS entry is '15a'
-            entry = self.entries_by_qid.get(f"{target_cid}a")
-
-        if not entry:
-            return False
 
         page_idx = entry["page_index"]
         box_1000 = list(entry["box_1000"])

@@ -3,6 +3,7 @@ import { QuestionItem } from '../types';
 import { getFullImageUrl, getLocalImageUrl, resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from './imageUrl';
 import { calculateExamDurationMinutes } from './examDuration';
 import { getQuestionSubject } from './questionClassification';
+import { prepareQuestionCanvas, prepareMarkSchemeCanvas, getPaperLayout, isSerifLayout, FooterHint } from './pdfImagePrep';
 
 export interface PDFExportOptions {
   title: string;
@@ -11,6 +12,7 @@ export interface PDFExportOptions {
   includeSourceTags?: boolean; // defaults to true
   includeHeaderFooter?: boolean; // true = show title rule & footer; false = pure questions
   onProgress?: (current: number, total: number, statusText: string) => void;
+  download?: boolean; // default true; false = skip doc.save and only return the Blob
 }
 
 export type PdfExportOptions = PDFExportOptions;
@@ -58,6 +60,7 @@ interface LoadedQuestionCanvas {
   width: number;
   height: number;
   structure: CanvasStructure;
+  footerHint?: FooterHint;
 }
 
 /**
@@ -567,10 +570,24 @@ async function loadQuestionCanvas(rawUrl: string): Promise<LoadedQuestionCanvas>
  */
 function createCanvasPrefetchPool(
   urls: (string | null | undefined)[],
-  concurrency: number = 4
+  concurrency: number = 4,
+  prepare?: (index: number, loaded: LoadedQuestionCanvas) => LoadedQuestionCanvas
 ): (index: number) => Promise<LoadedQuestionCanvas> {
   const inFlight = new Map<number, Promise<LoadedQuestionCanvas>>();
   let nextToStart = 0;
+
+  const load = (idx: number, u: string): Promise<LoadedQuestionCanvas> => {
+    const p = loadQuestionCanvas(u);
+    if (!prepare) return p;
+    return p.then((loaded) => {
+      try {
+        return prepare(idx, loaded);
+      } catch (err) {
+        console.warn('Canvas preprocessing failed; using original image', err);
+        return loaded;
+      }
+    });
+  };
 
   const enqueueUpTo = (limitIndex: number) => {
     const targetEnd = Math.min(urls.length, limitIndex);
@@ -578,7 +595,7 @@ function createCanvasPrefetchPool(
       const idx = nextToStart++;
       const u = urls[idx];
       if (u) {
-        const p = loadQuestionCanvas(u);
+        const p = load(idx, u);
         p.catch(() => {});
         inFlight.set(idx, p);
       }
@@ -598,9 +615,33 @@ function createCanvasPrefetchPool(
     if (!raw) {
       return Promise.reject(new Error('Empty image URL'));
     }
-    return loadQuestionCanvas(raw);
+    return load(index, raw);
   };
 }
+
+/** Wraps a freshly prepared canvas into a LoadedQuestionCanvas (re-running structure analysis). */
+function rewrapCanvas(canvas: HTMLCanvasElement, footerHint?: FooterHint): LoadedQuestionCanvas {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+  const structure = analyzeCanvasStructure(ctx, canvas.width, canvas.height);
+  return { canvas, ctx, width: canvas.width, height: canvas.height, structure, footerHint };
+}
+
+function formatSeriesLabel(q: QuestionItem): string {
+  const s = (q.series || '').trim();
+  const m = s.match(/^(\d{4})\s+([A-Za-z]+)$/);
+  if (m) return `${m[2]} ${m[1]}`;
+  if (s && /\d{4}/.test(s)) return s;
+  return `${s} ${q.year || ''}`.trim();
+}
+
+function buildSourceTag(q: QuestionItem): string {
+  const paper = q.paperCode || q.paper_code || q.unitCode || (q.unit ? `Unit ${q.unit}` : '');
+  return `${paper} ${formatSeriesLabel(q)} \u00B7 Orig. Q${q.questionNumber}`.trim();
+}
+
+const QUESTION_GAP_MM = 8;
+const SOURCE_TAG_BLOCK_MM = 4;
+const QP_FOOTER_BLOCK_MM = 7;
 
 /**
  * Generates and downloads a printer-friendly, ink-saving Question Paper PDF.
@@ -614,7 +655,8 @@ export async function generateQuestionPaperPDF({
   includeSourceTags = true,
   includeHeaderFooter = true,
   onProgress,
-}: PDFExportOptions): Promise<void> {
+  download = true,
+}: PDFExportOptions): Promise<Blob> {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -741,19 +783,35 @@ export async function generateQuestionPaperPDF({
   }
 
   // --- Questions Iteration (with bounded concurrency: 4 prefetch pool) ---
+  // Each crop is preprocessed on a canvas: baked-in totals/rules are stripped and the root
+  // question number is renumbered to the sequential number k.
   const qpUrls = questions.map((q) => resolveQuestionImageUrl(q));
-  const getNextQuestionCanvas = createCanvasPrefetchPool(qpUrls, 4);
+  const getNextQuestionCanvas = createCanvasPrefetchPool(qpUrls, 4, (idx, loaded) => {
+    const res = prepareQuestionCanvas(loaded.canvas, questions[idx], idx + 1);
+    return rewrapCanvas(res.canvas, res.footerHint);
+  });
+
+  const drawQpFooter = (
+    q: QuestionItem,
+    yBaselineMm: number,
+    rightXmm: number,
+    pt: number
+  ) => {
+    const layout = getPaperLayout(q);
+    const M = q.marks || 0;
+    const k = questions.indexOf(q) + 1;
+    const verb = layout === 'math' ? 'is' : '=';
+    const text = `(Total for Question ${k} ${verb} ${M} ${M === 1 ? 'mark' : 'marks'})`;
+    doc.setFont(isSerifLayout(layout) ? 'times' : 'helvetica', 'bold');
+    doc.setFontSize(pt);
+    doc.setTextColor(0, 0, 0);
+    doc.text(text, rightXmm - doc.getTextWidth(text), yBaselineMm);
+  };
 
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
-    const qNumberLabel = `Question ${i + 1}`;
-    const seriesYearStr =
-      q.series && q.year && q.series.includes(String(q.year))
-        ? q.series
-        : `${q.series || ''} ${q.year || ''}`.trim();
-    const paperCodeDisplay = q.paperCode || q.paper_code || q.unitCode || (q.unit ? `Unit ${q.unit}` : '');
-    const qOriginMeta = `${paperCodeDisplay} • ${seriesYearStr} (${q.questionNumber})`.trim();
-    const marksLabel = `(${q.marks} ${q.marks === 1 ? 'mark' : 'marks'})`;
+    const k = i + 1;
+    const tagMm = includeSourceTags ? SOURCE_TAG_BLOCK_MM : 0;
 
     if (onProgress) {
       onProgress(i + 1, questions.length, `Formatting Question ${i + 1} of ${questions.length}...`);
@@ -762,21 +820,21 @@ export async function generateQuestionPaperPDF({
     let qCanvasToRelease: HTMLCanvasElement | null = null;
 
     try {
-      const { canvas: qCanvas, ctx: qCtx, width: qW, height: qH, structure: qStructure } =
-        await getNextQuestionCanvas(i);
+      const loaded = await getNextQuestionCanvas(i);
+      const { canvas: qCanvas, ctx: qCtx, width: qW, height: qH, structure: qStructure, footerHint } = loaded;
       qCanvasToRelease = qCanvas;
 
       const imgW = printableWidth;
       const pxPerMm = qW / imgW;
       const fullImgHeightMm = qH / pxPerMm;
-      const headerBlockMm = 8;
 
-      // Page-break protection: if on a partially used page and the question doesn't fit,
+      // Page-break protection: if the question (tag + image + footer) doesn't fit on the rest of the page,
       // move to a fresh page if remaining space is < 75mm OR if the whole question fits on a single full page.
       const remainingPageMm = pageHeight - marginBottom - cursorY;
-      const fullPageAvailImgMm = pageHeight - marginBottom - marginTop - headerBlockMm - 4;
-      if (cursorY > marginTop && headerBlockMm + fullImgHeightMm > remainingPageMm) {
-        if (remainingPageMm < 75 || fullImgHeightMm <= fullPageAvailImgMm) {
+      const needMm = tagMm + fullImgHeightMm + QP_FOOTER_BLOCK_MM;
+      const fullPageMm = pageHeight - marginBottom - marginTop;
+      if (cursorY > marginTop && needMm > remainingPageMm) {
+        if (remainingPageMm < 75 || needMm <= fullPageMm) {
           doc.addPage();
           cursorY = marginTop;
         }
@@ -784,6 +842,7 @@ export async function generateQuestionPaperPDF({
 
       let currentY = 0;
       let sIdx = 0;
+      let lastBottomMm = cursorY;
 
       while (currentY < qH) {
         const isContinuation = sIdx > 0;
@@ -792,7 +851,8 @@ export async function generateQuestionPaperPDF({
           cursorY = marginTop;
         }
 
-        const availImgHeightMm = Math.max(40, pageHeight - marginBottom - cursorY - headerBlockMm - 4);
+        const slotTagMm = isContinuation ? 0 : tagMm;
+        const availImgHeightMm = Math.max(40, pageHeight - marginBottom - cursorY - slotTagMm - QP_FOOTER_BLOCK_MM);
         const maxSlicePx = Math.floor(availImgHeightMm * pxPerMm);
         const remainingPx = qH - currentY;
 
@@ -824,42 +884,36 @@ export async function generateQuestionPaperPDF({
 
         const sliceDataUrl = extractCanvasSliceDataUrl(qCanvas, qW, currentY, sliceHeightPx);
         const imgH = sliceHeightPx / pxPerMm;
-        const currentLabel = isContinuation ? `${qNumberLabel} (continued)` : qNumberLabel;
 
-        // Draw Question Header (Pure black, crisp)
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.setTextColor(0, 0, 0);
-        doc.text(currentLabel, marginX, cursorY + 4);
-
+        // Optional discreet source tag (first slice only): tiny muted text, no bar, no rule.
         if (includeSourceTags && !isContinuation) {
-          const numW = doc.getTextWidth(currentLabel);
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8);
-          doc.setTextColor(90, 90, 90);
-          doc.text(qOriginMeta, marginX + numW + 4, cursorY + 4);
+          doc.setFontSize(6.5);
+          doc.setTextColor(140, 140, 140);
+          doc.text(buildSourceTag(q), marginX, cursorY + 2.6);
+          cursorY += tagMm;
         }
-
-        if (!isContinuation) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10);
-          doc.setTextColor(0, 0, 0);
-          doc.text(marksLabel, marginX + printableWidth - doc.getTextWidth(marksLabel), cursorY + 4);
-        }
-
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.25);
-        doc.line(marginX, cursorY + 6, marginX + printableWidth, cursorY + 6);
-
-        cursorY += 8;
 
         const imgX = marginX + (printableWidth - imgW) / 2;
         doc.addImage(sliceDataUrl, 'JPEG', imgX, cursorY, imgW, imgH, undefined, 'FAST');
 
-        cursorY += imgH + 9;
+        cursorY += imgH;
+        lastBottomMm = cursorY;
         currentY = nextCutY;
         sIdx++;
       }
+
+      // Accurate Edexcel-style total footer, right-aligned under the final slice.
+      const layoutQ = getPaperLayout(q);
+      const capMm = footerHint?.capHeightPx ? footerHint.capHeightPx / pxPerMm : 2.8;
+      const capRatio = isSerifLayout(layoutQ) ? 0.68 : 0.72;
+      const pt = Math.min(12, Math.max(9, (capMm / capRatio) * (72 / 25.4)));
+      const rightXmm = Math.min(
+        marginX + imgW,
+        footerHint?.rightXpx ? marginX + footerHint.rightXpx / pxPerMm : marginX + 0.907 * imgW
+      );
+      drawQpFooter(q, lastBottomMm + 1.5 + capMm, rightXmm, pt);
+      cursorY = lastBottomMm + QP_FOOTER_BLOCK_MM + QUESTION_GAP_MM;
     } catch (err) {
       console.error(`Error embedding question ${q.id}:`, err);
       if (cursorY + 20 > pageHeight - marginBottom) {
@@ -869,8 +923,9 @@ export async function generateQuestionPaperPDF({
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(0, 0, 0);
-      doc.text(`${qNumberLabel} [Image missing or could not load]`, marginX, cursorY + 4);
-      cursorY += 15;
+      doc.text(`${k}   [Image missing or could not load]`, marginX, cursorY + 4);
+      drawQpFooter(q, cursorY + 12, marginX + 0.907 * printableWidth, 10.5);
+      cursorY += 18;
     } finally {
       if (qCanvasToRelease) {
         qCanvasToRelease.width = 0;
@@ -897,7 +952,8 @@ export async function generateQuestionPaperPDF({
   }
 
   const filename = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_qp.pdf`;
-  doc.save(filename);
+  if (download) doc.save(filename);
+  return doc.output('blob');
 }
 
 /**
@@ -912,7 +968,8 @@ export async function generateMarkSchemePDF({
   includeSourceTags = true,
   includeHeaderFooter = true,
   onProgress,
-}: PDFExportOptions): Promise<void> {
+  download = true,
+}: PDFExportOptions): Promise<Blob> {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -994,19 +1051,17 @@ export async function generateMarkSchemePDF({
   }
 
   // --- Mark Scheme Questions Iteration (with bounded concurrency: 4 prefetch pool) ---
+  // The root question number in the "Question Number" column is renumbered to k (suffix preserved).
   const msUrls = questions.map((q) => resolveMarkSchemeImageUrl(q));
-  const getNextMsCanvas = createCanvasPrefetchPool(msUrls, 4);
+  const getNextMsCanvas = createCanvasPrefetchPool(msUrls, 4, (idx, loaded) => {
+    const res = prepareMarkSchemeCanvas(loaded.canvas, questions[idx], idx + 1);
+    return res.canvas === loaded.canvas ? loaded : rewrapCanvas(res.canvas);
+  });
 
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
-    const qNumberLabel = `Question ${i + 1} Mark Scheme`;
-    const seriesYearStr =
-      q.series && q.year && q.series.includes(String(q.year))
-        ? q.series
-        : `${q.series || ''} ${q.year || ''}`.trim();
-    const paperCodeDisplay = q.paperCode || q.paper_code || q.unitCode || (q.unit ? `Unit ${q.unit}` : '');
-    const qOriginMeta = `${paperCodeDisplay} • ${seriesYearStr} (${q.questionNumber})`.trim();
-    const marksLabel = `[${q.marks} ${q.marks === 1 ? 'mark' : 'marks'}]`;
+    const k = i + 1;
+    const tagMm = includeSourceTags ? SOURCE_TAG_BLOCK_MM : 0;
 
     if (onProgress) {
       onProgress(i + 1, questions.length, `Formatting Mark Scheme for Question ${i + 1}...`);
@@ -1019,14 +1074,14 @@ export async function generateMarkSchemePDF({
         doc.addPage();
         cursorY = marginTop;
       }
-      doc.setFont('helvetica', 'bold');
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.setTextColor(80, 80, 80);
+      doc.setTextColor(60, 60, 60);
       const ans = q.answer || q.correctAnswer || q.correct_answer;
       const answerNote = ans
         ? `Correct Answer: [ ${ans} ]`
         : '(Official mark scheme row not available in source)';
-      doc.text(`${qNumberLabel} — ${answerNote}`, marginX, cursorY + 4);
+      doc.text(`${k}   ${answerNote}`, marginX, cursorY + 4);
       cursorY += 14;
       continue;
     }
@@ -1041,12 +1096,12 @@ export async function generateMarkSchemePDF({
       const imgW = printableWidth;
       const pxPerMm = msW / imgW;
       const fullImgHeightMm = msH / pxPerMm;
-      const headerBlockMm = 8;
 
       const remainingPageMm = pageHeight - marginBottom - cursorY;
-      const fullPageAvailImgMm = pageHeight - marginBottom - marginTop - headerBlockMm - 4;
-      if (cursorY > marginTop && headerBlockMm + fullImgHeightMm > remainingPageMm) {
-        if (remainingPageMm < 65 || fullImgHeightMm <= fullPageAvailImgMm) {
+      const needMm = tagMm + fullImgHeightMm;
+      const fullPageMm = pageHeight - marginBottom - marginTop;
+      if (cursorY > marginTop && needMm > remainingPageMm) {
+        if (remainingPageMm < 65 || needMm <= fullPageMm) {
           doc.addPage();
           cursorY = marginTop;
         }
@@ -1062,7 +1117,8 @@ export async function generateMarkSchemePDF({
           cursorY = marginTop;
         }
 
-        const availImgHeightMm = Math.max(40, pageHeight - marginBottom - cursorY - headerBlockMm - 4);
+        const slotTagMm = isContinuation ? 0 : tagMm;
+        const availImgHeightMm = Math.max(40, pageHeight - marginBottom - cursorY - slotTagMm);
         const maxSlicePx = Math.floor(availImgHeightMm * pxPerMm);
         const remainingPx = msH - currentY;
 
@@ -1092,52 +1148,33 @@ export async function generateMarkSchemePDF({
 
         const sliceDataUrl = extractCanvasSliceDataUrl(msCanvas, msW, currentY, sliceHeightPx);
         const imgH = sliceHeightPx / pxPerMm;
-        const currentLabel = isContinuation ? `${qNumberLabel} (continued)` : qNumberLabel;
-
-        // Draw MS Header (Pure black, crisp)
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.setTextColor(0, 0, 0);
-        doc.text(currentLabel, marginX, cursorY + 4);
 
         if (includeSourceTags && !isContinuation) {
-          const msNumW = doc.getTextWidth(currentLabel);
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8);
-          doc.setTextColor(90, 90, 90);
-          doc.text(qOriginMeta, marginX + msNumW + 4, cursorY + 4);
+          doc.setFontSize(6.5);
+          doc.setTextColor(140, 140, 140);
+          doc.text(buildSourceTag(q), marginX, cursorY + 2.6);
+          cursorY += tagMm;
         }
-
-        if (!isContinuation) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9.5);
-          doc.setTextColor(0, 0, 0);
-          doc.text(marksLabel, marginX + printableWidth - doc.getTextWidth(marksLabel), cursorY + 4);
-        }
-
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.25);
-        doc.line(marginX, cursorY + 6, marginX + printableWidth, cursorY + 6);
-
-        cursorY += 8;
 
         const imgX = marginX + (printableWidth - imgW) / 2;
         doc.addImage(sliceDataUrl, 'JPEG', imgX, cursorY, imgW, imgH, undefined, 'FAST');
 
-        cursorY += imgH + 9;
+        cursorY += imgH;
         currentY = nextCutY;
         sIdx++;
       }
+      cursorY += QUESTION_GAP_MM;
     } catch (err) {
       console.error(`Error embedding MS for ${q.id}:`, err);
       if (cursorY + 18 > pageHeight - marginBottom) {
         doc.addPage();
         cursorY = marginTop;
       }
-      doc.setFont('helvetica', 'bold');
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.setTextColor(0, 0, 0);
-      doc.text(`${qNumberLabel} [Image could not be rendered]`, marginX, cursorY + 4);
+      doc.setTextColor(60, 60, 60);
+      doc.text(`${k}   [Mark scheme image could not be rendered]`, marginX, cursorY + 4);
       cursorY += 14;
     } finally {
       if (msCanvasToRelease) {
@@ -1165,5 +1202,6 @@ export async function generateMarkSchemePDF({
   }
 
   const filename = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_ms.pdf`;
-  doc.save(filename);
+  if (download) doc.save(filename);
+  return doc.output('blob');
 }

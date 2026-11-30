@@ -29,6 +29,7 @@ from PIL import Image, ImageDraw
 import pymupdf
 
 from pipeline.pdf_processor import PDFProcessor
+from pipeline.ms_matcher import extract_qp_mark_count
 from pipeline.ms_matcher_physics import MSMatcherPhysics, extract_mcq_key_from_text
 from pipeline.syllabus_physics import (
     get_physics_unit_from_code,
@@ -123,80 +124,116 @@ def stitch_slices_seamlessly(img1: Image.Image, img2: Image.Image) -> Image.Imag
     result.paste(t2, (x2, t1.height))
     return result
 
-def compose_question_tiers(tiers: List[Tuple[Image.Image, str]]) -> Image.Image:
+def compose_question_tiers(
+    tiers: List[Tuple[Image.Image, str]],
+    skipped_between: Optional[List[bool]] = None
+) -> Image.Image:
     """
-    Composes 1, 2, or 3 tiers into a unified question image.
-    Each tier is a tuple: (img: Image.Image, banner_label: str)
-    - If 1 tier: returns img directly (no banners).
-    - If 2+ tiers: stacks them vertically with a clean divider banner before each tier.
+    Composes 1, 2, or 3 tiers into a clean native question image with ZERO synthetic banners.
+    - If 1 tier: trims excessive vertical margins and returns clean crop directly.
+    - If 2+ tiers: stacks cleanly with 22px pure white padding (plus subtle 1px #E5E7EB dashed
+      hairline only where skipped_between[i] is True).
     """
     if not tiers:
         raise ValueError("No tiers provided")
-    cleaned_tiers = [(trim_vertical_whitespace(img, padding=8), label) for img, label in tiers]
-    if len(cleaned_tiers) == 1:
-        return cleaned_tiers[0][0]
-
-    content_w = max(img.width for img, _ in cleaned_tiers)
-    margin = 24
-    target_w = content_w + margin * 2
-    banner_h = 36
-    divider_h = 20
-
-    total_h = (
-        margin * 2
-        + sum(img.height for img, _ in cleaned_tiers)
-        + (banner_h * len(cleaned_tiers))
-        + (divider_h * (len(cleaned_tiers) - 1))
+    blocks = [img for img, _ in tiers]
+    return PDFProcessor.stitch_blocks_clean(
+        blocks,
+        gap_px=22,
+        skipped_between=skipped_between,
+        outer_margin_px=16
     )
-
-    stitched = Image.new("RGB", (target_w, total_h), color=(255, 255, 255))
-    draw = ImageDraw.Draw(stitched)
-
-    cur_y = margin
-    for idx, (img, label) in enumerate(cleaned_tiers):
-        draw.rectangle(
-            [margin, cur_y, target_w - margin, cur_y + banner_h],
-            fill=(241, 245, 249),  # slate-100
-            outline=(203, 213, 225),  # slate-300
-            width=1
-        )
-        draw.text(
-            (margin + 12, cur_y + 9),
-            label.upper(),
-            fill=(71, 85, 105),  # slate-600
-        )
-        cur_y += banner_h
-
-        paste_x = margin + (content_w - img.width) // 2
-        stitched.paste(img, (paste_x, cur_y))
-        cur_y += img.height
-
-        if idx < len(cleaned_tiers) - 1:
-            cur_y += divider_h
-
-    return stitched
 
 def get_safe_boundary(page: pymupdf.Page, token_y0: float) -> float:
     """
-    Finds the safe boundary between target token and preceding text block or drawing.
-    Returns the midpoint between the bottom of the preceding element and token_y0.
+    Finds the safe vertical boundary between target token and preceding text block,
+    table, drawing, or outer rounded page border.
+    Never slices through a table or clips a stray border above the target token.
     """
+    pw, ph = page.rect.width, page.rect.height
     prev_bottoms = []
+
+    # Outer rounded page frame top border guard (~6-7pt rounded corner curve)
+    outer_borders = [
+        d["rect"] for d in page.get_drawings()
+        if d["rect"].width > pw * 0.7 and d["rect"].height > 400
+    ]
+    border_floor = 0.0
+    if outer_borders and token_y0 >= outer_borders[0].y0 + 2.0:
+        border_floor = min(token_y0 - 1.0, outer_borders[0].y0 + 8.5)
+
     for b in page.get_text("blocks"):
         if b[3] <= token_y0 - 0.5 and b[1] < 775 and "DO NOT WRITE" not in b[4] and "*P" not in b[4] and b[0] < 540:
             prev_bottoms.append(b[3])
+    try:
+        for t in page.find_tables().tables:
+            if t.bbox[3] <= token_y0 - 0.5 and t.bbox[3] > 35:
+                prev_bottoms.append(t.bbox[3] + 1.5)
+    except Exception:
+        pass
     for d in page.get_drawings():
         r = d["rect"]
-        if r.y1 <= token_y0 - 0.5 and r.y0 < 775 and r.y1 > 50 and r.width > 10 and r.height < 600:
-            prev_bottoms.append(r.y1)
+        if r.y1 <= token_y0 - 0.5 and r.y0 < 775 and r.y1 > 40 and r.width > 10 and r.height < 600:
+            prev_bottoms.append(r.y1 + 1.0)
 
     if not prev_bottoms:
-        return max(50.0, token_y0 - 4.0)
+        return max(border_floor, max(44.0, token_y0 - 4.0))
 
     prev_y1 = max(prev_bottoms)
     if prev_y1 < token_y0:
-        return (prev_y1 + token_y0) / 2.0
-    return max(50.0, token_y0 - 2.0)
+        mid = (prev_y1 + token_y0) / 2.0
+        return max(border_floor, prev_y1 + 1.5, min(mid, token_y0 - 2.0))
+    return max(border_floor, max(44.0, token_y0 - 2.0))
+
+
+def get_safe_bottom_for_token(
+    page: pymupdf.Page,
+    y0_start: float,
+    next_token: Optional[Dict[str, Any]],
+    ph: float
+) -> float:
+    """
+    Computes a clean bottom Y (pts) before next_token, never slicing through tables,
+    and skipping floating '(Total for Question X)' lines separated by >45pt of blank space.
+    """
+    pw = page.rect.width
+    outer_borders = [
+        d["rect"] for d in page.get_drawings()
+        if d["rect"].width > pw * 0.7 and d["rect"].height > 400
+    ]
+    border_ceil = (outer_borders[0].y1 - 6.0) if outer_borders else (ph - 45.0)
+    footer_ceil = min(780.0, border_ceil)
+
+    if next_token is None:
+        y1 = footer_ceil
+    elif next_token["type"] == "TOTAL":
+        tot_y0 = next_token["y0"]
+        tot_y1 = min(footer_ceil, next_token["y1"] + 4.0)
+        # Check last real content above Total line
+        prior_y1 = y0_start
+        for b in page.get_text("blocks"):
+            if b[1] >= y0_start - 2 and b[3] < tot_y0 - 2 and b[4].strip() and "DO NOT WRITE" not in b[4]:
+                prior_y1 = max(prior_y1, b[3])
+        for d in page.get_drawings():
+            r = d["rect"]
+            if r.y0 >= y0_start - 2 and r.y1 < tot_y0 - 2 and r.height < ph * 0.75 and r.width > 5:
+                prior_y1 = max(prior_y1, r.y1)
+        if (tot_y0 - prior_y1) <= 45.0:
+            y1 = tot_y1
+        else:
+            y1 = min(tot_y0 - 4.0, prior_y1 + 12.0)
+    else:
+        y1 = min(footer_ceil, get_safe_boundary(page, next_token["y0"]))
+
+    # Never slice through a table starting inside [y0_start, y1]
+    try:
+        for t in page.find_tables().tables:
+            if t.bbox[1] >= y0_start - 4 and t.bbox[1] < y1 and t.bbox[3] > y1 and t.bbox[3] <= footer_ceil:
+                if next_token is None or t.bbox[3] < next_token["y0"] - 2:
+                    y1 = min(footer_ceil, t.bbox[3] + 4.0)
+    except Exception:
+        pass
+    return max(y0_start + 15.0, y1)
 
 def load_gemini_topic_cache() -> Dict[str, Tuple[str, List[str]]]:
     """Loads topic/subtopics cache from .cache/gemini_physics/*.json"""
@@ -290,7 +327,9 @@ def process_physics_paper(
     ms_out_dir: str,
     cache_map: Dict[str, Tuple[str, List[str]]],
     gemini_classifier: Optional[GeminiPhysicsExtractor] = None,
-    max_pages: Optional[int] = None
+    max_pages: Optional[int] = None,
+    physics_classification_cache: Optional[Dict[str, Dict[str, Any]]] = None,
+    theory_only: bool = False
 ) -> List[Dict[str, Any]]:
     doc = qp_proc.doc
     pw, ph = doc[0].rect.width, doc[0].rect.height
@@ -332,7 +371,7 @@ def process_physics_paper(
 
     tokens = []
     active_q = None
-    max_root_q = 8 if base_unit_code in ("WPH13", "WPH16") else (21 if base_unit_code == "WPH15" else 30)
+    max_root_q = 8 if base_unit_code in ("WPH13", "WPH16") else (25 if base_unit_code == "WPH15" else 30)
 
     for p_idx in range(cutoff_page):
         page = doc[p_idx]
@@ -463,7 +502,7 @@ def process_physics_paper(
 
     # Shared Section A stimulus ("Questions 9 and 10 refer to the following information", "refer to the information below", etc.)
     shared_mcq_stems: Dict[int, Image.Image] = {}
-    if not is_practical_unit:
+    if not is_practical_unit and not theory_only:
         shared_stem_re = re.compile(
             r"Questions?\s+(\d+)\s*(?:and|to|-|,)\s*(\d+)\s+refer\s+to\b", re.I
         )
@@ -490,6 +529,7 @@ def process_physics_paper(
                         pg, box, dpi=300, clamp_horizontal=True, scan_markers=False,
                         padding=0, padding_top=2, padding_bottom=2
                     )
+                    piece = PDFProcessor.strip_top_page_frame_border(piece, top_margin_px=8)
                     pieces.append(trim_vertical_whitespace(piece, padding=6))
                 if pieces:
                     stem_img = pieces[0]
@@ -499,8 +539,8 @@ def process_physics_paper(
                         shared_mcq_stems[qn] = stem_img
                     print(f"    [SHARED MCQ STEM] Questions {lo}-{hi} stimulus found on P{p_idx + 1}", flush=True)
 
-    # Section A MCQs (Q1 to Q10) for non-practical units
-    if not is_practical_unit:
+    # Section A MCQs (Q1 to Q10) for non-practical units (skipped in theory_only mode to preserve MCQs verbatim)
+    if not is_practical_unit and not theory_only:
         for q_num in range(1, 11):
             if q_num not in q_groups:
                 continue
@@ -511,7 +551,7 @@ def process_physics_paper(
                 continue
 
             p_idx = hdr["page"]
-            y0_pts = hdr["y0"]
+            y0_pts = get_safe_boundary(doc[p_idx], hdr["y0"])
             y1_pts = tot_item["y1"] + 4.0
 
             box_1000 = [int(y0_pts / ph * 1000), 70, int(y1_pts / ph * 1000), 940]
@@ -520,7 +560,9 @@ def process_physics_paper(
                 is_mcq=True, scan_markers=False,
                 padding=0, padding_top=4, padding_bottom=4
             )
+            mcq_crop = PDFProcessor.strip_top_page_frame_border(mcq_crop)
             mcq_crop = trim_vertical_whitespace(mcq_crop, padding=8)
+            mcq_crop = PDFProcessor.strip_bottom_divider_rule(mcq_crop)
             if q_num in shared_mcq_stems:
                 mcq_crop = stitch_slices_seamlessly(shared_mcq_stems[q_num], mcq_crop)
                 print(f"      [SHARED MCQ STEM] Prepended shared stimulus to Q{q_num}", flush=True)
@@ -592,49 +634,61 @@ def process_physics_paper(
         sub_tokens = [it for it in items if it["type"] in ("SUB_LETTER", "SUB_COMBINED", "SUB_ROMAN")]
 
         if not sub_tokens:
-            # Standalone unbranched question (e.g. Q13)
+            # Standalone unbranched question (e.g. Q11, Q12)
             tot_p = tot_item["page"] if tot_item else p_hdr
-            tot_y1 = tot_item["y1"] if tot_item else ph - 50.0
+            y0_hdr_safe = get_safe_boundary(doc[p_hdr], hdr["y0"])
 
             if p_hdr == tot_p:
-                box_1000 = [int(hdr["y0"] / ph * 1000), 70, int((tot_y1 + 4.0) / ph * 1000), 940]
+                y1_stand = get_safe_bottom_for_token(doc[p_hdr], y0_hdr_safe, tot_item, ph)
+                box_1000 = [int(y0_hdr_safe / ph * 1000), 70, int(y1_stand / ph * 1000), 940]
                 q_crop = qp_proc.crop_box(
                     p_hdr, box_1000, dpi=300, clamp_horizontal=True,
                     scan_markers=False, padding=0, padding_top=4, padding_bottom=4
                 )
-                q_crop = trim_vertical_whitespace(q_crop, padding=8)
+                q_crop = PDFProcessor.trim_vertical_whitespace(q_crop, padding_top=14, padding_bottom=18)
+                raw_stand_text = doc[p_hdr].get_text("text", clip=pymupdf.Rect(70/1000*pw, y0_hdr_safe, 940/1000*pw, y1_stand)).strip()
             else:
-                s1_box = [int(hdr["y0"] / ph * 1000), 70, int(780.0 / ph * 1000), 940]
+                y1_s2 = get_safe_bottom_for_token(doc[tot_p], 44.0, tot_item, ph)
+                s1_box = [int(y0_hdr_safe / ph * 1000), 70, int(780.0 / ph * 1000), 940]
                 s1 = qp_proc.crop_box(p_hdr, s1_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
-                s2_box = [int(50.0 / ph * 1000), 70, int((tot_y1 + 4.0) / ph * 1000), 940]
+                s2_box = [int(44.0 / ph * 1000), 70, int(y1_s2 / ph * 1000), 940]
                 s2 = qp_proc.crop_box(tot_p, s2_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
-                q_crop = stitch_slices_seamlessly(s1, s2)
+                q_crop = PDFProcessor.stitch_blocks_clean([s1, s2], gap_px=20, skipped_between=[False], outer_margin_px=16)
+                raw_stand_text = (
+                    doc[p_hdr].get_text("text", clip=pymupdf.Rect(70/1000*pw, y0_hdr_safe, 940/1000*pw, 780.0)).strip()
+                    + "\n"
+                    + doc[tot_p].get_text("text", clip=pymupdf.Rect(70/1000*pw, 44.0, 940/1000*pw, y1_s2)).strip()
+                )
 
             qid = f"{paper_id}_q{q_num}"
             q_filename = f"{qid}.png"
             q_save_path = os.path.join(questions_out_dir, q_filename)
             safe_save_image(q_crop, q_save_path)
 
-            marks = 3
+            qp_marks_val = extract_qp_mark_count(raw_stand_text)
+            if qp_marks_val is None and tot_item and tot_item.get("marks"):
+                qp_marks_val = tot_item["marks"]
+            marks = qp_marks_val or 3
             ms_found = False
+            ms_marks_val = None
+            mark_mismatch = False
             ms_filename = f"{qid}_ms.png"
             ms_save_path = os.path.join(ms_out_dir, ms_filename)
             if ms_matcher:
-                ms_found = ms_matcher.crop_for_question(str(q_num), ms_save_path)
-                ms_mark = ms_matcher.get_mark_for_question(str(q_num))
-                if ms_mark:
-                    marks = ms_mark
-
-            raw_stand_text = doc[p_hdr].get_text("text", clip=pymupdf.Rect(70/1000*pw, hdr["y0"], 940/1000*pw, tot_y1)).strip()
-            if marks == 3:
-                m_stand_mark = re.findall(r"\b\((\d{1,2})\)", raw_stand_text)
-                if m_stand_mark:
-                    marks = int(m_stand_mark[-1])
-                elif tot_item and tot_item.get("marks"):
-                    marks = tot_item["marks"]
+                ms_found = ms_matcher.crop_for_question(str(q_num), ms_save_path, qp_marks=qp_marks_val, qp_text=raw_stand_text)
+                m_info = ms_matcher.last_match_info or {}
+                ms_marks_val = m_info.get("ms_marks")
+                mark_mismatch = bool(m_info.get("mark_mismatch"))
+                if ms_marks_val and not mark_mismatch:
+                    marks = ms_marks_val
+                elif qp_marks_val:
+                    marks = qp_marks_val
+                elif ms_marks_val:
+                    marks = ms_marks_val
 
             top, sub, subs = resolve_topic_for_question(str(q_num), "", cache_map, base_unit_code)
-            print(f"    Saved Q{q_num} (Standalone, {marks}m) [{top} -> {sub}]", flush=True)
+            mismatch_tag = f" [MISMATCH: QP={qp_marks_val}m vs MS={ms_marks_val}m]" if mark_mismatch else ""
+            print(f"    Saved Q{q_num} (Standalone, {marks}m){mismatch_tag} [{top} -> {sub}]", flush=True)
 
             q_entry = {
                 "id": qid,
@@ -650,6 +704,9 @@ def process_physics_paper(
                 "parentQuestion": str(q_num),
                 "subPart": "",
                 "marks": marks,
+                "qpMarks": qp_marks_val,
+                "msMarks": ms_marks_val,
+                "markMismatch": mark_mismatch,
                 "topic": top,
                 "subtopic": sub,
                 "subtopics": subs,
@@ -672,17 +729,18 @@ def process_physics_paper(
         first_sub = sub_tokens[0]
         root_stem_img = None
         has_root_stem = False
+        y0_hdr_safe = get_safe_boundary(doc[p_hdr], hdr["y0"])
         if first_sub["page"] == p_hdr and first_sub["y0"] > hdr["y0"] + 15:
             safe_cut = get_safe_boundary(doc[p_hdr], first_sub["y0"])
-            r_box = [int(hdr["y0"] / ph * 1000), 70, int(safe_cut / ph * 1000), 940]
+            r_box = [int(y0_hdr_safe / ph * 1000), 70, int(safe_cut / ph * 1000), 940]
             root_stem_img = qp_proc.crop_box(
                 p_hdr, r_box, dpi=300, clamp_horizontal=True,
                 is_stem=True, scan_markers=False,
                 padding=0, padding_top=4, padding_bottom=4
             )
-            root_stem_img = trim_vertical_whitespace(root_stem_img, padding=8)
+            root_stem_img = PDFProcessor.trim_vertical_whitespace(root_stem_img, padding_top=10, padding_bottom=10)
             has_root_stem = True
-            print(f"    Q{q_num} Root Stem cropped (y0={hdr['y0']:.1f} to {safe_cut:.1f})", flush=True)
+            print(f"    Q{q_num} Root Stem cropped (y0={y0_hdr_safe:.1f} to {safe_cut:.1f})", flush=True)
 
         # Organize subparts by letter groups
         letter_groups: List[Dict[str, Any]] = []
@@ -728,24 +786,14 @@ def process_physics_paper(
                 # Direct letter leaf: Q_num(let) e.g. 11(a), 11(b), 12(a), 12(b), 14(b), 16(a), 16(b), 16(c), etc.
                 full_qnum = f"{q_num}({let})"
                 canonical_qid = f"{q_num}{let}"
-
-                marks = 1
-                ms_found = False
                 sanitized = f"{q_num}_{let}"
                 qid = f"{paper_id}_q{sanitized}"
-                ms_filename = f"{qid}_ms.png"
-                ms_save_path = os.path.join(ms_out_dir, ms_filename)
-                if ms_matcher:
-                    ms_found = ms_matcher.crop_for_question(full_qnum, ms_save_path) or ms_matcher.crop_for_question(canonical_qid, ms_save_path)
-                    ms_mark = ms_matcher.get_mark_for_question(canonical_qid) or ms_matcher.get_mark_for_question(full_qnum)
-                    if ms_mark:
-                        marks = ms_mark
 
                 p_start = let_token["page"]
                 is_same_page_first_sub = (let == "a" and p_start == p_hdr)
 
                 if is_same_page_first_sub:
-                    y0_start = hdr["y0"]
+                    y0_start = y0_hdr_safe
                 else:
                     y0_start = get_safe_boundary(doc[p_start], let_token["y0"])
 
@@ -759,51 +807,65 @@ def process_physics_paper(
 
                 if is_multi_page:
                     p_end = next_lg_token["page"]
-                    if next_lg_token["type"] == "TOTAL":
-                        y1_term = min(780.0, next_lg_token["y1"] + 4.0)
-                    else:
-                        y1_term = get_safe_boundary(doc[p_end], next_lg_token["y0"])
-
-                    s1_box = [int(y0_start / ph * 1000), 70, int(780.0 / ph * 1000), 940]
+                    y1_term = get_safe_bottom_for_token(doc[p_end], 44.0, next_lg_token, ph)
+                    y1_s1 = get_safe_bottom_for_token(doc[p_start], y0_start, None, ph)
+                    s1_box = [int(y0_start / ph * 1000), 70, int(y1_s1 / ph * 1000), 940]
                     s1 = qp_proc.crop_box(p_start, s1_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
-                    s2_box = [int(50.0 / ph * 1000), 70, int(y1_term / ph * 1000), 940]
+                    s2_box = [int(44.0 / ph * 1000), 70, int(y1_term / ph * 1000), 940]
                     s2 = qp_proc.crop_box(p_end, s2_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
-                    leaf_img = stitch_slices_seamlessly(s1, s2)
+                    leaf_img = PDFProcessor.stitch_blocks_clean([s1, s2], gap_px=20, skipped_between=[False], outer_margin_px=16)
+                    raw_leaf_text = (
+                        doc[p_start].get_text("text", clip=pymupdf.Rect(70/1000*pw, let_token["y0"], 940/1000*pw, y1_s1)).strip()
+                        + "\n"
+                        + doc[p_end].get_text("text", clip=pymupdf.Rect(70/1000*pw, 44.0, 940/1000*pw, y1_term)).strip()
+                    )
                     print(f"    [MULTI-PAGE STITCHED] {full_qnum} across P{p_start+1} and P{p_end+1}", flush=True)
                 else:
                     if next_lg_token and next_lg_token["page"] == p_start:
-                        if next_lg_token["type"] == "TOTAL":
-                            y1_end = min(780.0, next_lg_token["y1"] + 4.0)
-                        else:
-                            y1_end = get_safe_boundary(doc[p_start], next_lg_token["y0"])
+                        y1_end = get_safe_bottom_for_token(doc[p_start], y0_start, next_lg_token, ph)
                         leaf_box = [int(y0_start / ph * 1000), 70, int(y1_end / ph * 1000), 940]
                         leaf_img = qp_proc.crop_box(p_start, leaf_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
                     else:
-                        y1_end = 780.0
-                        leaf_box = [int(y0_start / ph * 1000), 70, int(780.0 / ph * 1000), 940]
+                        y1_end = get_safe_bottom_for_token(doc[p_start], y0_start, None, ph)
+                        leaf_box = [int(y0_start / ph * 1000), 70, int(y1_end / ph * 1000), 940]
                         leaf_img = qp_proc.crop_box(p_start, leaf_box, dpi=300, clamp_horizontal=True, scan_markers=True, current_qnum=full_qnum, padding=0, padding_top=4, padding_bottom=4)
-                    leaf_img = trim_vertical_whitespace(leaf_img, padding=8)
+                    leaf_img = PDFProcessor.trim_vertical_whitespace(leaf_img, padding_top=14, padding_bottom=18)
+                    raw_leaf_text = doc[p_start].get_text("text", clip=pymupdf.Rect(70/1000*pw, let_token["y0"], 940/1000*pw, y1_end)).strip()
 
-                y_leaf_bottom = y1_term if is_multi_page else y1_end
-                raw_leaf_text = doc[p_start].get_text("text", clip=pymupdf.Rect(70/1000*pw, y0_start, 940/1000*pw, y_leaf_bottom)).strip()
-                m_leaf_mark = re.findall(r"(?<!Total for Question\s)(?<!Question\s)\((\d{1,2})\)", raw_leaf_text)
-                if m_leaf_mark:
-                    qp_m = int(m_leaf_mark[-1])
-                    if qp_m > 0 and (marks == 1 or qp_m != marks):
-                        marks = qp_m
+                qp_marks_val = extract_qp_mark_count(raw_leaf_text)
+                marks = qp_marks_val or 1
+                ms_found = False
+                ms_marks_val = None
+                mark_mismatch = False
+                ms_filename = f"{qid}_ms.png"
+                ms_save_path = os.path.join(ms_out_dir, ms_filename)
+                if ms_matcher:
+                    ms_found = ms_matcher.crop_for_question(full_qnum, ms_save_path, qp_marks=qp_marks_val, qp_text=raw_leaf_text) or ms_matcher.crop_for_question(canonical_qid, ms_save_path, qp_marks=qp_marks_val, qp_text=raw_leaf_text)
+                    m_info = ms_matcher.last_match_info or {}
+                    ms_marks_val = m_info.get("ms_marks")
+                    mark_mismatch = bool(m_info.get("mark_mismatch"))
+                    if ms_marks_val and not mark_mismatch:
+                        marks = ms_marks_val
+                    elif qp_marks_val:
+                        marks = qp_marks_val
+                    elif ms_marks_val:
+                        marks = ms_marks_val
 
                 tiers = []
+                skipped_flags = []
                 if not is_same_page_first_sub and root_stem_img is not None:
                     tiers.append((root_stem_img, f"QUESTION {q_num} CONTEXT"))
+                    skipped_flags.append(let != "a")
                 tiers.append((leaf_img, f"QUESTION {full_qnum} ({marks} mark{'s' if marks > 1 else ''})"))
 
-                final_img = compose_question_tiers(tiers)
+                final_img = compose_question_tiers(tiers, skipped_between=skipped_flags if skipped_flags else None)
                 q_filename = f"{qid}.png"
                 q_save_path = os.path.join(questions_out_dir, q_filename)
                 safe_save_image(final_img, q_save_path)
 
                 top, sub, subs = resolve_topic_for_question(str(q_num), f"({let})", cache_map, base_unit_code)
-                print(f"    Saved {full_qnum} ({marks}m) [{top} -> {sub}]", flush=True)
+                mismatch_tag = f" [MISMATCH: QP={qp_marks_val}m vs MS={ms_marks_val}m]" if mark_mismatch else ""
+                print(f"    Saved {full_qnum} ({marks}m){mismatch_tag} [{top} -> {sub}]", flush=True)
 
                 q_entry = {
                     "id": qid,
@@ -819,6 +881,9 @@ def process_physics_paper(
                     "parentQuestion": str(q_num),
                     "subPart": f"({let})",
                     "marks": marks,
+                    "qpMarks": qp_marks_val,
+                    "msMarks": ms_marks_val,
+                    "markMismatch": mark_mismatch,
                     "topic": top,
                     "subtopic": sub,
                     "subtopics": subs,
@@ -834,94 +899,145 @@ def process_physics_paper(
                 paper_questions.append(q_entry)
 
             else:
-                # Letter has child roman numerals (e.g. 14a, 15b, 17b, 18c)
+                # Letter has child roman numerals (e.g. 14a, 15b, 17b, 18a)
                 first_rom = romans[0]
+                branch_start_y = None
                 if let_token["type"] != "SUB_COMBINED":
                     if first_rom["page"] == let_token["page"] and first_rom["y0"] > let_token["y0"] + 15:
                         b_start = get_safe_boundary(doc[let_token["page"]], let_token["y0"])
                         b_end = get_safe_boundary(doc[let_token["page"]], first_rom["y0"])
+                        branch_start_y = b_start
                         b_box = [int(b_start / ph * 1000), 70, int(b_end / ph * 1000), 940]
                         branch_stem_img = qp_proc.crop_box(
                             let_token["page"], b_box, dpi=300, clamp_horizontal=True,
                             is_stem=True, scan_markers=False,
                             padding=0, padding_top=4, padding_bottom=4
                         )
-                        branch_stem_img = trim_vertical_whitespace(branch_stem_img, padding=8)
+                        branch_stem_img = PDFProcessor.trim_vertical_whitespace(branch_stem_img, padding_top=10, padding_bottom=10)
                         print(f"      Q{q_num}({let}) Branch Stem cropped on P{let_token['page']+1} (y0={b_start:.1f} to {b_end:.1f})", flush=True)
                     elif first_rom["page"] > let_token["page"]:
                         b_start = get_safe_boundary(doc[let_token["page"]], let_token["y0"])
-                        b_box = [int(b_start / ph * 1000), 70, int(780.0 / ph * 1000), 940]
+                        branch_start_y = b_start
+                        b_end = get_safe_bottom_for_token(doc[let_token["page"]], b_start, None, ph)
+                        b_box = [int(b_start / ph * 1000), 70, int(b_end / ph * 1000), 940]
                         branch_stem_img = qp_proc.crop_box(
                             let_token["page"], b_box, dpi=300, clamp_horizontal=True,
                             is_stem=True, scan_markers=False,
                             padding=0, padding_top=4, padding_bottom=4
                         )
-                        branch_stem_img = trim_vertical_whitespace(branch_stem_img, padding=8)
-                        print(f"      Q{q_num}({let}) Branch Stem (Apparatus Diagram) cropped on P{let_token['page']+1} down to y=780", flush=True)
+                        branch_stem_img = PDFProcessor.trim_vertical_whitespace(branch_stem_img, padding_top=10, padding_bottom=10)
+                        print(f"      Q{q_num}({let}) Branch Stem (Apparatus Diagram) cropped on P{let_token['page']+1} down to y={b_end:.1f}", flush=True)
 
                 # Process each roman leaf
                 for r_idx, rom_tok in enumerate(romans):
                     rom_str = rom_tok["roman"]
                     full_qnum = f"{q_num}({let})({rom_str})"
                     canonical_qid = f"{q_num}{let}{rom_str}"
-
-                    marks = 1
-                    ms_found = False
                     sanitized = f"{q_num}_{let}_{rom_str}"
                     qid = f"{paper_id}_q{sanitized}"
-                    ms_filename = f"{qid}_ms.png"
-                    ms_save_path = os.path.join(ms_out_dir, ms_filename)
-                    if ms_matcher:
-                        ms_found = ms_matcher.crop_for_question(full_qnum, ms_save_path) or ms_matcher.crop_for_question(canonical_qid, ms_save_path)
-                        ms_mark = ms_matcher.get_mark_for_question(canonical_qid) or ms_matcher.get_mark_for_question(full_qnum)
-                        if ms_mark:
-                            marks = ms_mark
 
                     p_rom = rom_tok["page"]
-                    y0_rom = get_safe_boundary(doc[p_rom], rom_tok["y0"])
                     next_rom_token = romans[r_idx + 1] if r_idx + 1 < len(romans) else next_lg_token
 
-                    if next_rom_token and next_rom_token["page"] == p_rom:
-                        if next_rom_token["type"] == "TOTAL":
-                            y1_rom = min(780.0, next_rom_token["y1"] + 4.0)
-                        else:
-                            y1_rom = get_safe_boundary(doc[p_rom], next_rom_token["y0"])
+                    # Contiguous same-page single-crop optimization for nested subparts:
+                    # 1. Q18 + (a) + (i) all contiguous on p_hdr -> single seamless crop from y0_hdr_safe!
+                    # 2. (b) branch stem + (b)(i) contiguous on same page -> single seamless crop from branch_start_y!
+                    is_contiguous_with_root = (let == "a" and r_idx == 0 and p_rom == p_hdr)
+                    is_contiguous_with_branch = (
+                        not is_contiguous_with_root
+                        and r_idx == 0
+                        and branch_stem_img is not None
+                        and let_token["page"] == p_rom
+                        and branch_start_y is not None
+                    )
+
+                    if is_contiguous_with_root:
+                        y0_rom = y0_hdr_safe
+                    elif is_contiguous_with_branch:
+                        y0_rom = branch_start_y
+                    else:
+                        y0_rom = get_safe_boundary(doc[p_rom], rom_tok["y0"])
+
+                    # Check multi-page continuation for Roman leaf
+                    is_rom_multi_page = bool(
+                        next_rom_token
+                        and next_rom_token["page"] > p_rom
+                        and next_rom_token["y0"] >= 120.0
+                    )
+
+                    if is_rom_multi_page:
+                        p_end = next_rom_token["page"]
+                        y1_s1 = get_safe_bottom_for_token(doc[p_rom], y0_rom, None, ph)
+                        y1_term = get_safe_bottom_for_token(doc[p_end], 44.0, next_rom_token, ph)
+                        s1_box = [int(y0_rom / ph * 1000), 70, int(y1_s1 / ph * 1000), 940]
+                        s1 = qp_proc.crop_box(p_rom, s1_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
+                        s2_box = [int(44.0 / ph * 1000), 70, int(y1_term / ph * 1000), 940]
+                        s2 = qp_proc.crop_box(p_end, s2_box, dpi=300, clamp_horizontal=True, scan_markers=False, padding=0, padding_top=4, padding_bottom=4)
+                        leaf_img = PDFProcessor.stitch_blocks_clean([s1, s2], gap_px=20, skipped_between=[False], outer_margin_px=16)
+                        raw_rom_text = (
+                            doc[p_rom].get_text("text", clip=pymupdf.Rect(70/1000*pw, rom_tok["y0"], 940/1000*pw, y1_s1)).strip()
+                            + "\n"
+                            + doc[p_end].get_text("text", clip=pymupdf.Rect(70/1000*pw, 44.0, 940/1000*pw, y1_term)).strip()
+                        )
+                    elif next_rom_token and next_rom_token["page"] == p_rom:
+                        y1_rom = get_safe_bottom_for_token(doc[p_rom], y0_rom, next_rom_token, ph)
                         leaf_box = [int(y0_rom / ph * 1000), 70, int(y1_rom / ph * 1000), 940]
                         leaf_img = qp_proc.crop_box(
                             p_rom, leaf_box, dpi=300, clamp_horizontal=True,
                             scan_markers=False, padding=0, padding_top=4, padding_bottom=4
                         )
+                        leaf_img = PDFProcessor.trim_vertical_whitespace(leaf_img, padding_top=14, padding_bottom=18)
+                        raw_rom_text = doc[p_rom].get_text("text", clip=pymupdf.Rect(70/1000*pw, rom_tok["y0"], 940/1000*pw, y1_rom)).strip()
                     else:
-                        y1_rom = 780.0
-                        leaf_box = [int(y0_rom / ph * 1000), 70, int(780.0 / ph * 1000), 940]
+                        y1_rom = get_safe_bottom_for_token(doc[p_rom], y0_rom, None, ph)
+                        leaf_box = [int(y0_rom / ph * 1000), 70, int(y1_rom / ph * 1000), 940]
                         leaf_img = qp_proc.crop_box(
                             p_rom, leaf_box, dpi=300, clamp_horizontal=True,
                             scan_markers=True, current_qnum=full_qnum,
                             padding=0, padding_top=4, padding_bottom=4
                         )
-                    leaf_img = trim_vertical_whitespace(leaf_img, padding=8)
+                        leaf_img = PDFProcessor.trim_vertical_whitespace(leaf_img, padding_top=14, padding_bottom=18)
+                        raw_rom_text = doc[p_rom].get_text("text", clip=pymupdf.Rect(70/1000*pw, rom_tok["y0"], 940/1000*pw, y1_rom)).strip()
 
-                    raw_rom_text = doc[p_rom].get_text("text", clip=pymupdf.Rect(70/1000*pw, y0_rom, 940/1000*pw, y1_rom)).strip()
-                    m_rom_mark = re.findall(r"(?<!Total for Question\s)(?<!Question\s)\((\d{1,2})\)", raw_rom_text)
-                    if m_rom_mark:
-                        qp_m = int(m_rom_mark[-1])
-                        if qp_m > 0 and (marks == 1 or qp_m != marks):
-                            marks = qp_m
+                    qp_marks_val = extract_qp_mark_count(raw_rom_text)
+                    marks = qp_marks_val or 1
+                    ms_found = False
+                    ms_marks_val = None
+                    mark_mismatch = False
+                    ms_filename = f"{qid}_ms.png"
+                    ms_save_path = os.path.join(ms_out_dir, ms_filename)
+                    if ms_matcher:
+                        ms_found = ms_matcher.crop_for_question(full_qnum, ms_save_path, qp_marks=qp_marks_val, qp_text=raw_rom_text) or ms_matcher.crop_for_question(canonical_qid, ms_save_path, qp_marks=qp_marks_val, qp_text=raw_rom_text)
+                        m_info = ms_matcher.last_match_info or {}
+                        ms_marks_val = m_info.get("ms_marks")
+                        mark_mismatch = bool(m_info.get("mark_mismatch"))
+                        if ms_marks_val and not mark_mismatch:
+                            marks = ms_marks_val
+                        elif qp_marks_val:
+                            marks = qp_marks_val
+                        elif ms_marks_val:
+                            marks = ms_marks_val
 
                     tiers = []
-                    if root_stem_img is not None:
+                    skipped_flags = []
+                    if not is_contiguous_with_root and root_stem_img is not None:
                         tiers.append((root_stem_img, f"QUESTION {q_num} CONTEXT"))
-                    if branch_stem_img is not None:
+                    if not is_contiguous_with_root and not is_contiguous_with_branch and branch_stem_img is not None:
+                        if tiers:
+                            skipped_flags.append(let != "a")
                         tiers.append((branch_stem_img, f"QUESTION {q_num}({let}) SETUP"))
+                    if tiers:
+                        skipped_flags.append(r_idx > 0 or (let != "a" and branch_stem_img is None))
                     tiers.append((leaf_img, f"QUESTION {full_qnum} ({marks} mark{'s' if marks > 1 else ''})"))
 
-                    final_img = compose_question_tiers(tiers)
+                    final_img = compose_question_tiers(tiers, skipped_between=skipped_flags if skipped_flags else None)
                     q_filename = f"{qid}.png"
                     q_save_path = os.path.join(questions_out_dir, q_filename)
                     safe_save_image(final_img, q_save_path)
 
                     top, sub, subs = resolve_topic_for_question(str(q_num), f"({let})({rom_str})", cache_map, base_unit_code)
-                    print(f"      Saved {full_qnum} ({marks}m) [{top} -> {sub}]", flush=True)
+                    mismatch_tag = f" [MISMATCH: QP={qp_marks_val}m vs MS={ms_marks_val}m]" if mark_mismatch else ""
+                    print(f"      Saved {full_qnum} ({marks}m){mismatch_tag} [{top} -> {sub}]", flush=True)
 
                     q_entry = {
                         "id": qid,
@@ -937,6 +1053,9 @@ def process_physics_paper(
                         "parentQuestion": str(q_num),
                         "subPart": f"({let})({rom_str})",
                         "marks": marks,
+                        "qpMarks": qp_marks_val,
+                        "msMarks": ms_marks_val,
+                        "markMismatch": mark_mismatch,
                         "topic": top,
                         "subtopic": sub,
                         "subtopics": subs,
@@ -954,30 +1073,48 @@ def process_physics_paper(
                 # Sibling Purge Rule:
                 branch_stem_img = None
 
-    # Reconcile topics with Gemini (with content-hash caching and rate-limiting cascade)
-    if gemini_classifier:
-        classify_batch = []
-        for q in paper_questions:
-            classify_batch.append({
+    # Reuse persistent pipeline/classification_cache_physics.json first so existing QIDs keep exact classifications
+    uncached_qs = []
+    for q in paper_questions:
+        cached_cl = physics_classification_cache.get(q["id"]) if physics_classification_cache else None
+        if cached_cl and cached_cl.get("mainSubtopic"):
+            sub_val = cached_cl["mainSubtopic"]
+            top_val = cached_cl.get("mainTopic") or get_physics_parent_topic_for_subtopic(sub_val)
+            rel_subs = cached_cl.get("relatedSubtopics") or []
+            q["topic"] = top_val
+            q["subtopic"] = sub_val
+            q["subtopics"] = [sub_val] + [s for s in rel_subs if s and s != sub_val]
+            q["mainTopic"] = top_val
+            q["mainSubtopic"] = sub_val
+            q["relatedSubtopics"] = [s for s in rel_subs if s and s != sub_val]
+            q.pop("_raw_text", None)
+        else:
+            uncached_qs.append(q)
+
+    # Reconcile any remaining uncached topics with Gemini
+    if gemini_classifier and uncached_qs:
+        classify_batch = [
+            {
                 "id": q["id"],
                 "q_num_label": q["questionNumber"],
                 "text": q.get("_raw_text", ""),
                 "image": None
-            })
-
+            }
+            for q in uncached_qs
+        ]
         classifications = gemini_classifier.classify_questions(
             questions=classify_batch,
             unit_name=unit_name,
             unit_code=base_unit_code
         )
-        for q, cl in zip(paper_questions, classifications):
+        for q, cl in zip(uncached_qs, classifications):
             if cl and cl.get("topic") and cl.get("subtopic"):
                 q["topic"] = cl["topic"]
                 q["subtopic"] = cl["subtopic"]
                 q["subtopics"] = cl.get("subtopics") or [cl["subtopic"]]
             q.pop("_raw_text", None)
     else:
-        for q in paper_questions:
+        for q in uncached_qs:
             q.pop("_raw_text", None)
 
     # Group by parentQuestion to compute parent_question_id and all_subparts
@@ -1007,7 +1144,8 @@ def run_physics_extraction(
     max_pages: Optional[int] = None,
     dry_run: bool = False,
     force: bool = False,
-    process_all: bool = False
+    process_all: bool = False,
+    theory_only: bool = False
 ):
     print("=" * 65, flush=True)
     print("Edexcel IAL Physics Past Paper Extraction Pipeline (WPH11–WPH16)", flush=True)
@@ -1091,6 +1229,16 @@ def run_physics_extraction(
     cache_map = load_gemini_topic_cache()
     gemini_classifier = GeminiPhysicsExtractor()
 
+    physics_classification_cache: Dict[str, Dict[str, Any]] = {}
+    phys_cache_path = os.path.join("pipeline", "classification_cache_physics.json")
+    if os.path.exists(phys_cache_path):
+        try:
+            with open(phys_cache_path, "r", encoding="utf-8") as f:
+                physics_classification_cache = json.load(f)
+            print(f"Loaded {len(physics_classification_cache)} cached Physics classifications from {phys_cache_path}.", flush=True)
+        except Exception as e:
+            print(f"Warning: Could not read {phys_cache_path}: {e}", flush=True)
+
     for paper_idx, pair in enumerate(to_process, 1):
         paper_id = pair["paper_id"]
         unit_code = pair["unit_code"]
@@ -1131,18 +1279,39 @@ def run_physics_extraction(
             ms_out_dir=ms_out_dir,
             cache_map=cache_map,
             gemini_classifier=gemini_classifier,
-            max_pages=max_pages
+            max_pages=max_pages,
+            physics_classification_cache=physics_classification_cache,
+            theory_only=theory_only
         )
         qp_proc.close()
+
+        # In theory_only mode, preserve all existing Section A MCQs for this paper verbatim and prune only old theory items
+        preserved_mcq_items = []
+        if theory_only:
+            old_theory_keys = [
+                k for k, v in dataset_map.items()
+                if v.get("paperId") == paper_id
+                and v.get("questionType") != "mcq"
+                and v.get("question_type") != "mcq"
+                and v.get("section") != "A"
+            ]
+            for k in old_theory_keys:
+                del dataset_map[k]
+            preserved_mcq_items = [
+                v for v in dataset_map.values()
+                if v.get("paperId") == paper_id
+                and (v.get("questionType") == "mcq" or v.get("question_type") == "mcq" or v.get("section") == "A")
+            ]
 
         # Update dataset map with new items
         for q in extracted_questions:
             dataset_map[q["id"]] = q
 
         # Audit & Validation Summary for this paper
-        sec_a_mcqs = [q for q in extracted_questions if q.get("questionType") == "mcq"]
-        sec_b_qs = [q for q in extracted_questions if q.get("questionType") != "mcq"]
-        total_paper_marks = sum(q.get("marks", 0) for q in extracted_questions)
+        combined_paper_qs = preserved_mcq_items + extracted_questions if theory_only else extracted_questions
+        sec_a_mcqs = [q for q in combined_paper_qs if q.get("questionType") == "mcq"]
+        sec_b_qs = [q for q in combined_paper_qs if q.get("questionType") != "mcq"]
+        total_paper_marks = sum(q.get("marks", 0) for q in combined_paper_qs)
 
         print("\n" + "-" * 50, flush=True)
         print(f"[{paper_idx}/{len(to_process)}] Processing {paper_id}... {len(extracted_questions)}/{len(extracted_questions)} questions reconciled", flush=True)
@@ -1163,7 +1332,7 @@ def run_physics_extraction(
         with open(output_dataset, "w", encoding="utf-8") as f:
             json.dump(final_list, f, indent=2)
 
-        paper_qids = [item["id"] for item in extracted_questions]
+        paper_qids = [item["id"] for item in combined_paper_qs]
         manifest_mgr.record_completed_paper(pair, paper_qids)
 
         print(f">>> [CHECKPOINT SAVED] {paper_id} finished: {len(paper_qids)} questions. Physics dataset now has {len(dataset_map)} total questions.", flush=True)
@@ -1188,6 +1357,7 @@ if __name__ == "__main__":
     parser.add_argument("--max-pages", type=int, default=None, help="Maximum pages to process per paper")
     parser.add_argument("--dry-run", action="store_true", help="Preview discovered pairs without extracting")
     parser.add_argument("--force", action="store_true", help="Force re-extraction even if already completed in manifest")
+    parser.add_argument("--theory-only", action="store_true", help="Re-extract Section B & practical theory questions only, preserving Section A MCQs verbatim")
 
     args = parser.parse_args()
     run_physics_extraction(
@@ -1202,5 +1372,6 @@ if __name__ == "__main__":
         max_pages=args.max_pages,
         dry_run=args.dry_run,
         force=args.force,
-        process_all=args.all
+        process_all=args.all,
+        theory_only=args.theory_only
     )

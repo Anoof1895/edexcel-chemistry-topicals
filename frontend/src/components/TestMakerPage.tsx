@@ -159,9 +159,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   const [includeSourceTags, setIncludeSourceTags] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('edexcel_export_source_tags');
-      return saved !== null ? JSON.parse(saved) : true;
+      return saved !== null ? JSON.parse(saved) : false;
     } catch {
-      return true;
+      return false;
     }
   });
   const [includeHeaderFooter, setIncludeHeaderFooter] = useState<boolean>(() => {
@@ -2229,7 +2229,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
             {/* Include Source Citation Tag Checkbox */}
             <label
-              title="Prints citation (e.g. Unit 3 - June 2024 Q2(a)) above questions"
+              title="Adds a small muted citation (e.g. WCH11/01 June 2025 · Orig. Q17(c)(ii)) above each question. Off = clean exam paper."
               className="flex items-center gap-2 cursor-pointer group"
             >
               <input

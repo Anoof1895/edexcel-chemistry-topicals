@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_updated": "2026-09-28T13:04:04.373804+00:00",
+  "last_updated": "2026-11-29T16:41:11.611727+00:00",
   "papers": {
     "wch11_2026_january": {
       "paper_id": "wch11_2026_january",
@@ -17,7 +17,7 @@
       "que_hash": "3e99b7955e44aa3cfd891d541809e31b074d0e115cb9779402250c0ce7dd56c9",
       "rms_hash": "c23993fce560ecf3fd7e7581e00b3d5bb497200adfd5b60a1363bbad1b3731a4",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:11:22.441439+00:00",
+      "extracted_at": "2026-11-29T14:41:01.251368+00:00",
       "question_count": 50,
       "question_ids": [
         "wch11_2026_january_q1",
@@ -87,7 +87,7 @@
       "que_hash": "ecaae6c089671f4811d53bfbc6cfb30347b2dde98053eb4d54112998f9ec6362",
       "rms_hash": "529df2d6c34743e22fd3fa512964526d28bada9cdac6c2f19aecfc49a4c31c64",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:11:47.525199+00:00",
+      "extracted_at": "2026-11-29T14:41:26.030320+00:00",
       "question_count": 54,
       "question_ids": [
         "wch11_a_2026_january_q1",
@@ -161,7 +161,7 @@
       "que_hash": "5f8aeab72f75bf747c4d13f892b806f3a29ab56f0c74bd975166ec44b16d8f05",
       "rms_hash": "a710f1ee8b3d604ceb7f9bf483a0bee3d39af5599c4bb1e0b19e427ae9db642e",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:12:47.819240+00:00",
+      "extracted_at": "2026-11-29T14:50:19.458063+00:00",
       "question_count": 49,
       "question_ids": [
         "wch11_2026_june_q1",
@@ -230,7 +230,7 @@
       "que_hash": "9d9f47d83fbb96e6fc423766ea17b6f7fcdb1945c4b3eed512af5f1ea1af5bd1",
       "rms_hash": "6616494e294e6676077580764722ca51d9aa62b17b392100e6a3a0a1b210e975",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:13:10.693684+00:00",
+      "extracted_at": "2026-11-29T14:50:40.885957+00:00",
       "question_count": 44,
       "question_ids": [
         "wch11_r_2026_june_q1",
@@ -294,7 +294,7 @@
       "que_hash": "24e2e10c465c969f7314a78b412f4216062c50e15bfcb368042f126536746a16",
       "rms_hash": "caf060c3f8bfbee1cd02c5a2366ddb60e2fa8d3540b302b4719e38f8977bc24c",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:14:05.783904+00:00",
+      "extracted_at": "2026-11-29T14:58:32.032570+00:00",
       "question_count": 49,
       "question_ids": [
         "wch11_2025_january_q1",
@@ -363,7 +363,7 @@
       "que_hash": "75cae852a6cfdfa355e3b00e59b1aedcd7fef72b010a919d6bacf09a002dd82e",
       "rms_hash": "ff90e64adf10ca62dfd51ddaa9860ed9294a11a01e4a139df9242b055ffa7977",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:14:48.573800+00:00",
+      "extracted_at": "2026-11-29T15:04:09.004164+00:00",
       "question_count": 48,
       "question_ids": [
         "wch11_2025_june_q1",
@@ -431,7 +431,7 @@
       "que_hash": "dba24106924c0b5173303a647fdf391289dfed37a8839a1834ebbbf903834b76",
       "rms_hash": "857b18c5cb2fc15918e0b23509d5cc82b6e866a325acc100bb73239ddc09ba73",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:15:42.053213+00:00",
+      "extracted_at": "2026-11-29T15:09:56.621820+00:00",
       "question_count": 47,
       "question_ids": [
         "wch11_2025_october_q1_a",
@@ -498,7 +498,7 @@
       "que_hash": "726072247e04c8e521f24596d9c3e41d6ecdc6ac20e38ad4b0f3cdbe8c779a4b",
       "rms_hash": "f559ca9fa6a15105af87702ae212ac51468452accd0d369db0e8aeb947108c10",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:16:02.263208+00:00",
+      "extracted_at": "2026-11-29T15:10:14.132593+00:00",
       "question_count": 44,
       "question_ids": [
         "wch11_a_2025_october_q1",
@@ -562,7 +562,7 @@
       "que_hash": "bcc0ced7e7cb3d3dbe571d2ff3d2d05a04c76b720234ce2589964cdec54d9036",
       "rms_hash": "1cdb38ebfa90e4acb0de96cb40b66a33d9b693e80b6b2c3a9da1658ec10992d0",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:16:54.127262+00:00",
+      "extracted_at": "2026-11-29T15:17:29.154332+00:00",
       "question_count": 47,
       "question_ids": [
         "wch11_2024_january_q1_a",
@@ -629,7 +629,7 @@
       "que_hash": "dd591b7ed3d6e5a4e64100d136dc4fab9c84a0421b5d7f62a5ff95c637bd5adb",
       "rms_hash": "57c599fe91a101affa5146d4479985cdd33588d0a28e19d73bf3c7bf2860746d",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:17:55.279758+00:00",
+      "extracted_at": "2026-11-29T15:23:39.099155+00:00",
       "question_count": 49,
       "question_ids": [
         "wch11_2024_june_q1",
@@ -698,7 +698,7 @@
       "que_hash": "e3c6a419127dbb83c17d3f255b332536b54ca2e8ee2a96b05101b8a6059547d5",
       "rms_hash": "bb7967d9fb27e1773d5264ef6ad1f2542b744c83c51a4934f00aafed621185db",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:19:06.964767+00:00",
+      "extracted_at": "2026-11-29T15:32:17.038177+00:00",
       "question_count": 47,
       "question_ids": [
         "wch11_2024_october_q1",
@@ -765,7 +765,7 @@
       "que_hash": "9641b95ae61088c1e05354099c1ddebc5afff7dc3184b2cbb333bca86821dac8",
       "rms_hash": "ff04dae3e8d653eafb714cbcf7044c5c9e8d2762c793547aefda6fac33df2735",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:20:04.022368+00:00",
+      "extracted_at": "2026-11-29T15:38:02.144427+00:00",
       "question_count": 49,
       "question_ids": [
         "wch11_2023_january_q1",
@@ -834,7 +834,7 @@
       "que_hash": "1906d530a0c6b3cb473721736ca977222ba2321bcc3e4a3cd74ec83d7f31cd52",
       "rms_hash": "7a0bdbda4dcf43a32522bb60f48f28220a030d09c315dedcdbb3e13cc1a6ccb3",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:20:59.848468+00:00",
+      "extracted_at": "2026-11-29T15:44:04.978540+00:00",
       "question_count": 47,
       "question_ids": [
         "wch11_2023_june_q1",
@@ -901,7 +901,7 @@
       "que_hash": "82e929b80133773b3f1d62abe6ecea05589f3edd30931c9b5011fdf8284996d5",
       "rms_hash": "37af0d4124cd01b84e2bbe6b84201bf1dfd97b293fcce72c1302da7a5b475903",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:22:00.336505+00:00",
+      "extracted_at": "2026-11-29T15:50:24.802203+00:00",
       "question_count": 52,
       "question_ids": [
         "wch11_2023_october_q1",
@@ -973,7 +973,7 @@
       "que_hash": "7147cd3d9e8eb88b1f3ae72e19a25607319ab67f597b155f4b2f1a0fecd419ea",
       "rms_hash": "9d4426b686561c3068928a74b92170cadca22fe6e29c79aff01dc4fa883f5008",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:22:57.598535+00:00",
+      "extracted_at": "2026-11-29T15:55:55.120815+00:00",
       "question_count": 48,
       "question_ids": [
         "wch11_2022_january_q1_a",
@@ -1041,7 +1041,7 @@
       "que_hash": "14785c464d9c6206f06956f357b0eab859e99e5546635b57d234bb55ca997843",
       "rms_hash": "2985f5f4f9d4d12589a75950810524eb3602bc3d7f97cfc2c0ca3986eddb95b4",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:23:59.988171+00:00",
+      "extracted_at": "2026-11-29T16:02:49.092073+00:00",
       "question_count": 49,
       "question_ids": [
         "wch11_2022_june_q1",
@@ -1110,7 +1110,7 @@
       "que_hash": "60a6766ba6aaa4fbac79675a1ef2ef14741393210da989279f1bb02a69d66406",
       "rms_hash": "781c909d7073e456681584ab1da6806e31daa78840d528d0bf2c1cf76f8200a6",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:25:04.094438+00:00",
+      "extracted_at": "2026-11-29T16:08:19.336390+00:00",
       "question_count": 54,
       "question_ids": [
         "wch11_2022_october_q1",
@@ -1184,7 +1184,7 @@
       "que_hash": "a73c71d21658ea0a12255ccccc4c76ed6228f51a920947b1c3f3af43e47a1a30",
       "rms_hash": "fb6cf5dccfd173bc17a7c3ec4f90571dfdc8f6f79205876a318a3d0c8f836d5d",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:26:07.097720+00:00",
+      "extracted_at": "2026-11-29T16:14:01.221654+00:00",
       "question_count": 53,
       "question_ids": [
         "wch11_2021_january_q1",
@@ -1257,7 +1257,7 @@
       "que_hash": "e80c34ac9e4c9e6429fa9634e8bf0e2d7a096aaa7976f0a5001f12d862606234",
       "rms_hash": "0b19049c8314833651d9f8d376ed43f151b477e41edd90fc06924c7db8e8cc89",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:27:01.460605+00:00",
+      "extracted_at": "2026-11-29T16:19:03.730233+00:00",
       "question_count": 44,
       "question_ids": [
         "wch11_2021_june_q1",
@@ -1321,7 +1321,7 @@
       "que_hash": "7f832b762c5db24af9b0b2435465675a7d4abdad0ec71ca0a1fa25cb4a862399",
       "rms_hash": "5680eda92b046d59f61c167e1b2e645c616ca958aba7aa3df5f57220cead1fb5",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:27:59.509222+00:00",
+      "extracted_at": "2026-11-29T16:24:57.064616+00:00",
       "question_count": 47,
       "question_ids": [
         "wch11_2021_october_q1_a",
@@ -1388,7 +1388,7 @@
       "que_hash": "949de9b92bec7d0c4f09d059382e3587dbe17d31b24ab4bb50cabf64f48ab869",
       "rms_hash": "b96e37bc0c6fb75772c19619cc996e4e4e0851ca411fa22bfa4a445c756c4a9a",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:28:32.172963+00:00",
+      "extracted_at": "2026-11-29T16:30:53.391113+00:00",
       "question_count": 48,
       "question_ids": [
         "wch11_2020_january_q1",
@@ -1456,7 +1456,7 @@
       "que_hash": "e5f4258e96a051cd45cdd694b374832095bfaa5acd21f5164297c4f3755363ce",
       "rms_hash": "bb1995d98256ba1ceb59552c5fc65c2a6bf5732459ea8a0e50ddbd3bf7890602",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:29:14.220675+00:00",
+      "extracted_at": "2026-11-29T16:33:15.678701+00:00",
       "question_count": 52,
       "question_ids": [
         "wch11_2020_october_q1",
@@ -1528,7 +1528,7 @@
       "que_hash": "c04934ce0ef144959bdb3c9de548329012055e986188be94ffb55b8b2eae47f9",
       "rms_hash": "3c9a9736f71b423e550c56e697c4b45e0b5703244ee1755a0d9e878f73f402a3",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:29:46.066371+00:00",
+      "extracted_at": "2026-11-29T16:37:51.799787+00:00",
       "question_count": 51,
       "question_ids": [
         "wch11_2019_january_q1",
@@ -1599,7 +1599,7 @@
       "que_hash": "dbc9c6a6ba5ad414998b1478f24f441cc00812167fa768e457728c62dc33da7d",
       "rms_hash": "831f4f70caf24d5822c89e0ee0b52bb0d86719037429a5fa9668ba3c1c833e3f",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:30:21.646231+00:00",
+      "extracted_at": "2026-11-29T16:38:30.947821+00:00",
       "question_count": 50,
       "question_ids": [
         "wch11_2019_june_q1",
@@ -1669,7 +1669,7 @@
       "que_hash": "88e58997294fb28e78a8b1272a0937be3ae4b31696767bb0defc31017e2cd526",
       "rms_hash": "5d6bd636af297adba67e3ba58d61ffd26b77be4a85f4fed77d7800b0217f20da",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:30:53.369804+00:00",
+      "extracted_at": "2026-11-29T16:40:11.556476+00:00",
       "question_count": 51,
       "question_ids": [
         "wch11_2019_october_q1",
@@ -1740,7 +1740,7 @@
       "que_hash": "3fc505edc4f83f355eddbc2a6dc5b0b71e3a272e1b1e5aacf22fb827c5902c99",
       "rms_hash": "f5b8e50c3d2da1c0502f0342a5150324b4c8bd98adc9c2433940b6a140673fdd",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:31:59.858527+00:00",
+      "extracted_at": "2026-11-29T14:42:18.286493+00:00",
       "question_count": 44,
       "question_ids": [
         "wch12_2026_january_q1",
@@ -1804,7 +1804,7 @@
       "que_hash": "2a792c2b955184f37976c4d8547c323e9d155ac186e88cd7c5d804a00bcc3519",
       "rms_hash": "9752afc1027ca079a9e542855f1d39388efd6bf0a0d1b511c6729cd96adaf9b5",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:32:26.346816+00:00",
+      "extracted_at": "2026-11-29T14:42:44.353992+00:00",
       "question_count": 51,
       "question_ids": [
         "wch12_a_2026_january_q1",
@@ -1875,7 +1875,7 @@
       "que_hash": "53fec69e12ab941b9061a54cb5d631b036fdb4193940123e46610e71fe86af2f",
       "rms_hash": "7876c0811bab20bb8580ded027f2c9d1e1943464035ccc5d5df978f7174b0332",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:33:32.978039+00:00",
+      "extracted_at": "2026-11-29T14:52:03.526507+00:00",
       "question_count": 47,
       "question_ids": [
         "wch12_2026_june_q1",
@@ -1942,7 +1942,7 @@
       "que_hash": "40becb253fbfc8669d818f5620b9f9454c63c3ae809404f386598e259f63f392",
       "rms_hash": "8bf57c87ec0bc83d027db443847460a3a07769c67abe502c028d3da28f7de04b",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:33:58.453939+00:00",
+      "extracted_at": "2026-11-29T14:52:26.001751+00:00",
       "question_count": 43,
       "question_ids": [
         "wch12_r_2026_june_q1",
@@ -2005,7 +2005,7 @@
       "que_hash": "b08590dbc5c83b12c98e3ac558003539551be8567e43ad5004a0794b6b1872ac",
       "rms_hash": "23a42d95eba4bdd46f783c4d55507ffb6631301d34db2e021c174644fd6ea144",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:34:56.075933+00:00",
+      "extracted_at": "2026-11-29T14:59:28.870855+00:00",
       "question_count": 46,
       "question_ids": [
         "wch12_2025_january_q1",
@@ -2071,7 +2071,7 @@
       "que_hash": "630f9131a0ba9132a157cb121fb56ea928b157e88bb4468028234e11028e3b36",
       "rms_hash": "fb99a2751c75dd5da0a2c1db182dc0e097c7e73934bb11a3a4984b04b3a6a2e4",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:35:37.131398+00:00",
+      "extracted_at": "2026-11-29T15:04:48.101504+00:00",
       "question_count": 43,
       "question_ids": [
         "wch12_2025_june_q1_a",
@@ -2134,7 +2134,7 @@
       "que_hash": "f5edade280a10ad85282e992799056c7ca462fc8636542aef66feeb6c9fc29f8",
       "rms_hash": "0526b5f3454599db3cfb3a1cb47ef592b2190f0c91f66dd86f1db4bd09efc739",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:36:33.854410+00:00",
+      "extracted_at": "2026-11-29T15:11:09.442775+00:00",
       "question_count": 45,
       "question_ids": [
         "wch12_2025_october_q1",
@@ -2199,7 +2199,7 @@
       "que_hash": "b8fb1e29c2990aaecc23e155e04ddfdd4988f5c291380effca636bbc9d73f770",
       "rms_hash": "52ef4124e1901f3e2c842cc01c4eb3e32fbeddda2a74aa3209215e22c3e0ee3c",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:37:00.343761+00:00",
+      "extracted_at": "2026-11-29T15:11:33.120721+00:00",
       "question_count": 46,
       "question_ids": [
         "wch12_a_2025_october_q1",
@@ -2265,7 +2265,7 @@
       "que_hash": "ee538a9ee933622d107e9c0705358cdf9ad5e445c8e01b407cf9156d9348c370",
       "rms_hash": "49204c8cd735a0e772e96055f252927682e60d2d98ab7d53e0775f4268936a3a",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:37:54.213205+00:00",
+      "extracted_at": "2026-11-29T15:18:20.033776+00:00",
       "question_count": 45,
       "question_ids": [
         "wch12_2024_january_q1",
@@ -2330,7 +2330,7 @@
       "que_hash": "c252415b5627fe37a7a2dfd11a4d271bd188afd97020438ac3bfb743e61b4aac",
       "rms_hash": "692fcb7f167cfe213b884704c3355feb23af5a3d234cebcc4defd02f9a6b79cc",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:38:59.319054+00:00",
+      "extracted_at": "2026-11-29T15:24:38.639693+00:00",
       "question_count": 50,
       "question_ids": [
         "wch12_2024_june_q1",
@@ -2400,7 +2400,7 @@
       "que_hash": "3b467190b53771e3f667f57beda2994cff1c0ae3a315ff6b585bd93e34c6509d",
       "rms_hash": "d96370b6c94b9599f209cde7b739c026279564aad6c8576d20b577a1cbd997d8",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:39:57.008465+00:00",
+      "extracted_at": "2026-11-29T15:25:28.891042+00:00",
       "question_count": 43,
       "question_ids": [
         "wch12_r_2024_june_q1_a",
@@ -2463,7 +2463,7 @@
       "que_hash": "37a9a1044566ff0c0f49b21c63b8aed4cec599e44cb5e1b160ea9b55a5456de8",
       "rms_hash": "4230b99d3b16fd2fa69f1cf8043829f90e1dcf5e9c7145cc26d7e5f33c6d4101",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:40:56.675345+00:00",
+      "extracted_at": "2026-11-29T15:33:12.574760+00:00",
       "question_count": 49,
       "question_ids": [
         "wch12_2024_october_q1_a",
@@ -2532,7 +2532,7 @@
       "que_hash": "585f6359c48842f54fc51df0b5e448ddf122fba836abc81d4feb82ce46f85caa",
       "rms_hash": "884789ffba357e283fc3b87810edc9b862e63ccc5b5c9520a34b99fb0fe02df9",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:41:59.291495+00:00",
+      "extracted_at": "2026-11-29T15:39:08.753151+00:00",
       "question_count": 41,
       "question_ids": [
         "wch12_2023_january_q1_a",
@@ -2593,7 +2593,7 @@
       "que_hash": "9d60f7d81501b5d00ab1512e1c05703508222c46ed1a613afb19d2047e9a863c",
       "rms_hash": "64ccf0a3e49ce1192eff7b4b3f9d6c6480c4bd88e7a0a20e0dc3333b47abff43",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:42:50.950369+00:00",
+      "extracted_at": "2026-11-29T15:44:50.630166+00:00",
       "question_count": 34,
       "question_ids": [
         "wch12_2023_june_q1",
@@ -2647,7 +2647,7 @@
       "que_hash": "4388567083ff4238dd25ba07f176c21fb17f9c1ab11cc1c6cf983c5a74eb04ae",
       "rms_hash": "6e4ce7eaece3f66da10861f92a6ebd7ecab9f464952f386aa942a06e631d2620",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:43:39.382708+00:00",
+      "extracted_at": "2026-11-29T15:51:07.892086+00:00",
       "question_count": 33,
       "question_ids": [
         "wch12_2023_october_q1",
@@ -2700,7 +2700,7 @@
       "que_hash": "399774957f1bd6e721ab857a75c74e88dbca2f5203cf06d7666b9f86018d0b62",
       "rms_hash": "5071936a4beea670bade4dfee72e776d7c298de70ff5f84a58bb1c7a99c2a41c",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:44:30.129752+00:00",
+      "extracted_at": "2026-11-29T15:56:41.019916+00:00",
       "question_count": 37,
       "question_ids": [
         "wch12_2022_january_q1",
@@ -2757,7 +2757,7 @@
       "que_hash": "f475a8f632c3fbb16657e2306d8bbfff675d3bdbdf11d3b64971ad6f622cc652",
       "rms_hash": "2ad1a1151574a8c73af27fa503835e643dc9e58774bbb5bcb89732efb1deab48",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:45:22.754482+00:00",
+      "extracted_at": "2026-11-29T16:03:32.379198+00:00",
       "question_count": 35,
       "question_ids": [
         "wch12_2022_june_q1",
@@ -2812,7 +2812,7 @@
       "que_hash": "b41563f75bb6b2f0d180e4d9e5fdebbab71ccc0105b0c416b8c5099f5c1923d2",
       "rms_hash": "a857c923bda9bf171f95035bbefff11c2c0808400da290a7f9a60074f438f58e",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:46:11.458987+00:00",
+      "extracted_at": "2026-11-29T16:09:00.589954+00:00",
       "question_count": 37,
       "question_ids": [
         "wch12_2022_october_q1",
@@ -2869,7 +2869,7 @@
       "que_hash": "148a4916b68eab92cb36c3f294f9f97bacdef4bba2caee8315ff91ea61736a88",
       "rms_hash": "15625534dd682fac9bb33382fcccac48b851c9bd1f36ee6bdef3d128531ceec9",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:47:03.658059+00:00",
+      "extracted_at": "2026-11-29T16:14:47.813160+00:00",
       "question_count": 41,
       "question_ids": [
         "wch12_2021_january_q1",
@@ -2930,7 +2930,7 @@
       "que_hash": "70384521cb528f07cd3894a1a046f8b9c20f17b59f8b9b758ba00d5edd1bc253",
       "rms_hash": "7351e32fe80bec75aeedfc8c3e21240e9589044dd40787f6c91b74af470fbdda",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:48:03.890782+00:00",
+      "extracted_at": "2026-11-29T16:20:00.899126+00:00",
       "question_count": 47,
       "question_ids": [
         "wch12_2021_june_q1",
@@ -2997,7 +2997,7 @@
       "que_hash": "0b3ff5bec4448d1185d7981e155cf97012e2a0a67e2842c4965acf0772642c68",
       "rms_hash": "796f4d009ec9d68c390f5c3eb5d41775c41a554ee2cead74c843f71f50ae3274",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:49:03.008520+00:00",
+      "extracted_at": "2026-11-29T16:25:52.330039+00:00",
       "question_count": 47,
       "question_ids": [
         "wch12_2021_october_q1",
@@ -3064,7 +3064,7 @@
       "que_hash": "8c9b6747947e830d9bbe76c3459b98139fedd7762a45ca413d09338a877ef5b2",
       "rms_hash": "7b6465d6c93a00145ed7b45c09d920199525fff9ba16925aa716cffc89a5576e",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:49:36.053955+00:00",
+      "extracted_at": "2026-11-29T16:31:28.065098+00:00",
       "question_count": 48,
       "question_ids": [
         "wch12_2020_january_q1",
@@ -3132,7 +3132,7 @@
       "que_hash": "7a804f94538741268609c93d227bba205b047eb87c3671ac9897686b5b147480",
       "rms_hash": "65e9f86f7cb9473063373b3a413698f21c05ec10d258766df65060165fc12bd7",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:50:15.440365+00:00",
+      "extracted_at": "2026-11-29T16:33:55.650131+00:00",
       "question_count": 46,
       "question_ids": [
         "wch12_2020_october_q1",
@@ -3198,8 +3198,8 @@
       "que_hash": "87011c99adc326abbf9e593632cd7b1d254942a7b6e9aaf52ec603f855c58389",
       "rms_hash": "84db813d2b62537bdb16a61ad97a3b58a75c686259f07fcb7f2d8029551a922a",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:50:44.928592+00:00",
-      "question_count": 45,
+      "extracted_at": "2026-11-29T16:38:59.999572+00:00",
+      "question_count": 46,
       "question_ids": [
         "wch12_2019_june_q1",
         "wch12_2019_june_q2",
@@ -3241,6 +3241,7 @@
         "wch12_2019_june_q22_c",
         "wch12_2019_june_q23_a",
         "wch12_2019_june_q23_b",
+        "wch12_2019_june_q23_c",
         "wch12_2019_june_q23_d_i",
         "wch12_2019_june_q23_d_ii",
         "wch12_2019_june_q23_d_iii",
@@ -3263,7 +3264,7 @@
       "que_hash": "9d771084fe96911b698ddf75617286c41406c99fd7f43020f88b24818faa35d4",
       "rms_hash": "f5413f853962528335753455648a14eea89877103f4768472be0baf8ab8953c7",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:51:16.572432+00:00",
+      "extracted_at": "2026-11-29T16:40:41.396789+00:00",
       "question_count": 48,
       "question_ids": [
         "wch12_2019_october_q1",
@@ -3331,8 +3332,8 @@
       "que_hash": "ed21b6f04c5d577233861d05e59e4823e3a28020496ea19f45e06f57473d7383",
       "rms_hash": "bd35cee0acf313cb6b22309cb9cb70c8c615621e9bb8650a5f9d6f6ecfec73b0",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:07:34.214778+00:00",
-      "question_count": 50,
+      "extracted_at": "2026-11-29T14:45:39.869651+00:00",
+      "question_count": 49,
       "question_ids": [
         "wch14_2026_january_q1_a",
         "wch14_2026_january_q1_b",
@@ -3357,7 +3358,6 @@
         "wch14_2026_january_q13_a_i",
         "wch14_2026_january_q13_a_ii",
         "wch14_2026_january_q13_a_iii",
-        "wch14_2026_january_q13_b",
         "wch14_2026_january_q13_b",
         "wch14_2026_january_q13_c",
         "wch14_2026_january_q14_a_i",
@@ -3401,7 +3401,7 @@
       "que_hash": "45b3ab7daa71481fee313dfa986cc3a5e7d21ef70cbb9be27d3da6fe5cc43760",
       "rms_hash": "60cb89ed9c7fe3d371942743790e8356e40522ef2ad9c1be4b2a38277c0e8019",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:08:01.913973+00:00",
+      "extracted_at": "2026-11-29T14:46:19.807357+00:00",
       "question_count": 50,
       "question_ids": [
         "wch14_a_2026_january_q1",
@@ -3471,7 +3471,7 @@
       "que_hash": "3ecbe44a98751015c6921532f06b20847bc28fdc503c2f1671ef056889487db6",
       "rms_hash": "c130fcb23e983b19c4727462105f68dfe6eb7f04ad179d1446285558c403a19d",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:09:11.713030+00:00",
+      "extracted_at": "2026-11-29T14:54:40.420888+00:00",
       "question_count": 55,
       "question_ids": [
         "wch14_2026_june_q1",
@@ -3546,7 +3546,7 @@
       "que_hash": "c2f01edb7984ca8ec282ce47c32e758cbc88b114368eeb74d7e89aa90344ec00",
       "rms_hash": "794e50a2584792fc36d00609cd609fdcd3a65f0e386913b70c436c625f117627",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:09:39.780390+00:00",
+      "extracted_at": "2026-11-29T14:55:07.074970+00:00",
       "question_count": 51,
       "question_ids": [
         "wch14_r_2026_june_q1_a",
@@ -3617,8 +3617,8 @@
       "que_hash": "bd12ed37a67054fd4e286e5aea4588b4e06ff9b04a89b94bddee1f35e0d0462b",
       "rms_hash": "05883fbd8ae5271fed5f5ee74163ae9ce54a2c6d3363b61fa823d2ce930d792e",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:10:47.432094+00:00",
-      "question_count": 50,
+      "extracted_at": "2026-11-29T15:01:29.009121+00:00",
+      "question_count": 49,
       "question_ids": [
         "wch14_2025_january_q1",
         "wch14_2025_january_q2",
@@ -3664,7 +3664,6 @@
         "wch14_2025_january_q20_c_i",
         "wch14_2025_january_q20_c_ii",
         "wch14_2025_january_q20_d_i",
-        "wch14_2025_january_q20_d_i",
         "wch14_2025_january_q20_d_ii",
         "wch14_2025_january_q20_d_iii",
         "wch14_2025_january_q20_e_i",
@@ -3687,7 +3686,7 @@
       "que_hash": "1cda9ad9e610c5edbc1c1ea3d2a583e00ab845a078e74fa8813c5913a0201baf",
       "rms_hash": "6a25d8d88ac9f03f82f00e7e955750a05675fcc42ffbf9f6066c9fd75de6dd56",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:11:39.007934+00:00",
+      "extracted_at": "2026-11-29T15:06:35.016235+00:00",
       "question_count": 51,
       "question_ids": [
         "wch14_2025_june_q1_a",
@@ -3758,7 +3757,7 @@
       "que_hash": "80f261c37a401be589a2786ea206833c203f7107d4abfc8ef3a5f1ebf61c535d",
       "rms_hash": "5168372d157e1b4f73adc04c92a1bf454adcc397185f104aed2823d3fe4645ef",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:12:50.958858+00:00",
+      "extracted_at": "2026-11-29T15:13:32.801237+00:00",
       "question_count": 54,
       "question_ids": [
         "wch14_2025_october_q1",
@@ -3832,7 +3831,7 @@
       "que_hash": "016c7cd59864578e71e5c6f5a3906c2166349171db1dbef8dcecbd3a0fef6af6",
       "rms_hash": "0d921c033f86ad1f320514a3e3c90edaae26620b49a332093c7bde3b5930669b",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:13:17.987764+00:00",
+      "extracted_at": "2026-11-29T15:13:57.640597+00:00",
       "question_count": 49,
       "question_ids": [
         "wch14_a_2025_october_q1",
@@ -3901,7 +3900,7 @@
       "que_hash": "5bfd598eb22f3a41b6a4ee995e33facbc5c142d56c93dc2540849d6d37588c4f",
       "rms_hash": "02892bc54eeb30786aa370b559a8d265a7eca3f8040a399cc89e8318d8c4d875",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:14:27.798362+00:00",
+      "extracted_at": "2026-11-29T15:20:44.963595+00:00",
       "question_count": 50,
       "question_ids": [
         "wch14_2024_january_q1_a",
@@ -3971,8 +3970,8 @@
       "que_hash": "96615d058bb38568bd217334ccb2d36fda3350e7c70b2ce3bafd6d339956b55c",
       "rms_hash": "fd9d5d9b0542d07ab550a75a83b7dcfb7ad0ca158908c89b1b828f32063bac70",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:15:36.534507+00:00",
-      "question_count": 51,
+      "extracted_at": "2026-11-29T15:28:57.903174+00:00",
+      "question_count": 50,
       "question_ids": [
         "wch14_2024_june_q1_a",
         "wch14_2024_june_q1_b",
@@ -4005,7 +4004,6 @@
         "wch14_2024_june_q15_c_ii",
         "wch14_2024_june_q16_a_i",
         "wch14_2024_june_q16_a_ii",
-        "wch14_2024_june_q16_b",
         "wch14_2024_june_q16_b",
         "wch14_2024_june_q17_a_i",
         "wch14_2024_june_q17_a_ii",
@@ -4042,7 +4040,7 @@
       "que_hash": "6d98c052a8c60e7b353dac5c2ad70e9d908ff8911abc7c1c42c01dbbf7be07ef",
       "rms_hash": "961298bb8a852e12f1f4ca3c32f9c36ec1c4df1de066d2d200d6c6df19436537",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:16:37.181001+00:00",
+      "extracted_at": "2026-11-29T15:34:56.055415+00:00",
       "question_count": 48,
       "question_ids": [
         "wch14_2024_october_q1",
@@ -4110,7 +4108,7 @@
       "que_hash": "bbde3cd1a1086c57f374137a8bf73c4f08e7d1e035d6d15ccc804ae9c4728241",
       "rms_hash": "be6d6d12b0f8ddd5474a632eccd5241d6935819a81144b3f21f8471ef4d013fa",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:17:40.395357+00:00",
+      "extracted_at": "2026-11-29T15:40:59.394291+00:00",
       "question_count": 46,
       "question_ids": [
         "wch14_2023_january_q1_a",
@@ -4176,7 +4174,7 @@
       "que_hash": "9e79d41368885277401bdb5c0bdfc5799db0b1a5d6b29f9282866bac444c132d",
       "rms_hash": "60de34982a3f30e89fda0465a4c30eaeb5bb63752457a874e5078d19223209a4",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:18:53.842793+00:00",
+      "extracted_at": "2026-11-29T15:46:54.611011+00:00",
       "question_count": 52,
       "question_ids": [
         "wch14_2023_june_q1",
@@ -4248,7 +4246,7 @@
       "que_hash": "dc4cc82d711865f2dcb7b85c590e7a08d11d8d8255a9cc6c60df855818bb938e",
       "rms_hash": "09df4d1dcde600b30052b7d670df590cc117d8ee9ff71bf5ea51c3047d017425",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:20:01.595820+00:00",
+      "extracted_at": "2026-11-29T15:53:04.764757+00:00",
       "question_count": 49,
       "question_ids": [
         "wch14_2023_october_q1_a",
@@ -4317,7 +4315,7 @@
       "que_hash": "aea120291e17b4f43721f2e9aa05dbdc3d5b9e6cacb2b71846bd20ed09876a74",
       "rms_hash": "227f9afcbd759f7148fb64e03e08dbcc801d28b83649aa9d3da1b30c41ebd3c6",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:21:08.275136+00:00",
+      "extracted_at": "2026-11-29T15:58:58.827330+00:00",
       "question_count": 50,
       "question_ids": [
         "wch14_2022_january_q1_a",
@@ -4387,7 +4385,7 @@
       "que_hash": "7ccd242db8d1890d0aec2db81ff17794028909a4a1d056faf5afdb776f49dbb1",
       "rms_hash": "8fb2a94f2fae01abf3629af36010d6a38bce57dd4697fe18b6221bedefbabb11",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:22:16.587645+00:00",
+      "extracted_at": "2026-11-29T16:05:36.200680+00:00",
       "question_count": 54,
       "question_ids": [
         "wch14_2022_june_q1_a",
@@ -4461,7 +4459,7 @@
       "que_hash": "db79cc9d366d4087e6a2ea403266c1db06190b0cc7cf834ec8a610f4882ad829",
       "rms_hash": "8694a706f9795b8cc54b0d2a8dae50994225512caee47aba41c46c00786de6b3",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:23:25.122364+00:00",
+      "extracted_at": "2026-11-29T16:10:59.396574+00:00",
       "question_count": 54,
       "question_ids": [
         "wch14_2022_october_q1",
@@ -4535,7 +4533,7 @@
       "que_hash": "fd6cdccbc6a74becc8ee7cbaf97ab2aebc6a34510854bdc4dc626be32309d428",
       "rms_hash": "a6084541fc17c026183756d433fd2a269615ade47d1f74dc1d69b67ea9ec10de",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:24:11.026147+00:00",
+      "extracted_at": "2026-11-29T16:16:21.735818+00:00",
       "question_count": 49,
       "question_ids": [
         "wch14_2021_january_q1",
@@ -4604,7 +4602,7 @@
       "que_hash": "e8531e89d44fe73381de134df639592a062c6903a0e2f8ed3e1f8423ebc92233",
       "rms_hash": "5e9c67094078f3a832835877b4a29df2094a6d7915fbec02ed15071e7701fb9e",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:25:14.809448+00:00",
+      "extracted_at": "2026-11-29T16:21:56.965131+00:00",
       "question_count": 48,
       "question_ids": [
         "wch14_2021_june_q1",
@@ -4672,7 +4670,7 @@
       "que_hash": "913b5dee710a883e41fcc2ec529e4c3d2a80632f6f2c0862e2060faeb40c8062",
       "rms_hash": "b9c3ee2491719a184beaa21885e41717484eeac673ff22864a9df35d24c1e7f1",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:26:20.611861+00:00",
+      "extracted_at": "2026-11-29T16:28:08.099928+00:00",
       "question_count": 43,
       "question_ids": [
         "wch14_2021_october_q1_a",
@@ -4735,7 +4733,7 @@
       "que_hash": "8ae1a4269b17ce660c6766355ad7fd992d22e907787053c93b8e2ce43f41e7bb",
       "rms_hash": "4874c2acfe4e425bc7e4db7d4356e9bc9ffc42100ba2be2c785da5f9997cfc0e",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:26:54.958854+00:00",
+      "extracted_at": "2026-11-29T16:32:31.719977+00:00",
       "question_count": 45,
       "question_ids": [
         "wch14_2020_january_q1_a",
@@ -4800,7 +4798,7 @@
       "que_hash": "32f927c182e801b91ae4d7e58183b7e2a8e681a2c11342f161c57b355344c201",
       "rms_hash": "89e0a3cb056694c3f4cdba32e7d3dddc796ccbf56f7b9decb6875f7e16d49cd2",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:27:37.629766+00:00",
+      "extracted_at": "2026-11-29T16:35:02.582140+00:00",
       "question_count": 47,
       "question_ids": [
         "wch14_2020_october_q1",
@@ -4867,7 +4865,7 @@
       "que_hash": "a6593f8bd05bedb7071b723627221cca9a4196ef9ddaf89d4939e539dde56466",
       "rms_hash": "bef129848d7f0d31806b1caf8712f7a318eee53ed78fedc10b752c5b91df249d",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:28:52.298784+00:00",
+      "extracted_at": "2026-11-29T14:47:17.495629+00:00",
       "question_count": 49,
       "question_ids": [
         "wch15_2026_january_q1",
@@ -4936,7 +4934,7 @@
       "que_hash": "ae7caabe26c45f2a57a2d05c4938343314e8245ccda17f1e2c7e3df9dad0d679",
       "rms_hash": "aedc4c0753a4b9819f44ed129ebdd78d0dc6c616c137649f01d52a27784e7d83",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:29:23.003252+00:00",
+      "extracted_at": "2026-11-29T14:47:49.249584+00:00",
       "question_count": 53,
       "question_ids": [
         "wch15_a_2026_january_q1_a",
@@ -5009,7 +5007,7 @@
       "que_hash": "de25b91bcb7d3b721804bb3d9c18f7c282fc022dd4d31a3f4c09409726a68ed9",
       "rms_hash": "af5d3c262c24958600237948602c1d69646ac26b09ba4d0042ec89c459892cef",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:30:27.758026+00:00",
+      "extracted_at": "2026-11-29T14:56:06.954018+00:00",
       "question_count": 51,
       "question_ids": [
         "wch15_2026_june_q1",
@@ -5080,7 +5078,7 @@
       "que_hash": "dd422f2ef8262f39c2a20547f7f24ebd8326848ac75711a4b53947d4ba81490c",
       "rms_hash": "a432e8129fd78a2331d6b6b4689076254c8d5a7b0e56b146685fc7f8a1a7fbd1",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:30:55.100820+00:00",
+      "extracted_at": "2026-11-29T14:56:31.011364+00:00",
       "question_count": 46,
       "question_ids": [
         "wch15_r_2026_june_q1_a",
@@ -5146,7 +5144,7 @@
       "que_hash": "412bd53279c46a5df0881bae070c706579f41dff6efd2c49770aa2b821181001",
       "rms_hash": "a15cd8871d331881556687dddd290976c45ab9302423ea808a49ff4359f49ea4",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:31:53.746691+00:00",
+      "extracted_at": "2026-11-29T15:02:22.039629+00:00",
       "question_count": 47,
       "question_ids": [
         "wch15_2025_january_q1",
@@ -5213,7 +5211,7 @@
       "que_hash": "aba6c417442bfb8512b6709d4683103b1c08dfd85295db1445a77844f7487e27",
       "rms_hash": "141c21368cf75dfe09ed6a51b0d524648c02946c046f535e130c88dffedad3c5",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:32:45.536636+00:00",
+      "extracted_at": "2026-11-29T15:07:25.564731+00:00",
       "question_count": 59,
       "question_ids": [
         "wch15_2025_june_q1",
@@ -5292,7 +5290,7 @@
       "que_hash": "d96a313e393eeab380ef32a77d239890117b7e100b6894664cb0db7b4434f71a",
       "rms_hash": "c128a2b45dcffe57b7e51eab434674b506886e658853f202d949b8a97e360bbb",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:33:47.755928+00:00",
+      "extracted_at": "2026-11-29T15:08:24.744508+00:00",
       "question_count": 52,
       "question_ids": [
         "wch15_a_2025_june_q1_a",
@@ -5364,7 +5362,7 @@
       "que_hash": "2a198edb91ba12ad6ba918b7dfc4f17f787d08ea942065e8f785e5129b4cec4a",
       "rms_hash": "2a5501fc5df283db8f1f5c7a93cec726e0dd8659cc0b274c86138345d7fe64b2",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:34:54.016949+00:00",
+      "extracted_at": "2026-11-29T15:14:58.542378+00:00",
       "question_count": 47,
       "question_ids": [
         "wch15_2025_october_q1",
@@ -5431,7 +5429,7 @@
       "que_hash": "50bdfd6ba20c05535273da0c8ef230f91aefabac339d84c6a81d2fa8adbaf890",
       "rms_hash": "ac84907fa9bdba0ca7ec2c587d22bdb9e941023647b7c811570b3c996b69d5cb",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:35:24.746421+00:00",
+      "extracted_at": "2026-11-29T15:15:30.613729+00:00",
       "question_count": 47,
       "question_ids": [
         "wch15_a_2025_october_q1",
@@ -5498,7 +5496,7 @@
       "que_hash": "aa04ef50fffe2f0e91222dd81558867ac060a964e22eee5c41a45bfdc9313ab2",
       "rms_hash": "d391b39e21372f59abad5b892198b9683ecd8dab13652a06346028c10bfb4407",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:36:34.705050+00:00",
+      "extracted_at": "2026-11-29T15:21:45.217853+00:00",
       "question_count": 49,
       "question_ids": [
         "wch15_2024_january_q1_a",
@@ -5567,7 +5565,7 @@
       "que_hash": "5abb9096e04f59a1976897fd511fdecaad6078174b33e50dd33f8b3b761cdbeb",
       "rms_hash": "b7821012c6cbf11f6cb08d396b35ad9646abb202c7320c46efe09aba9edf6cbf",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:37:43.536586+00:00",
+      "extracted_at": "2026-11-29T15:30:00.919603+00:00",
       "question_count": 51,
       "question_ids": [
         "wch15_2024_june_q1",
@@ -5638,7 +5636,7 @@
       "que_hash": "f5a5ad81de836c770f88b4552d5dbe2f6c4de52c167008d2601ca2199e100d9c",
       "rms_hash": "ec9b420b971aa541a842bb79f352d80e0f901adf4b6131a2fcb2f30c977db17c",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:38:49.821917+00:00",
+      "extracted_at": "2026-11-29T15:36:07.423781+00:00",
       "question_count": 49,
       "question_ids": [
         "wch15_2024_october_q1",
@@ -5707,7 +5705,7 @@
       "que_hash": "47653a8a6fd5955444b0ad5f4ae27529cc6e26d83075a602635659c05de154c4",
       "rms_hash": "acafdf5d80a97b2529a9bdebf3e77c13ddacd204ff484010297aaa4b0845f2c3",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:39:56.812110+00:00",
+      "extracted_at": "2026-11-29T15:42:00.866642+00:00",
       "question_count": 48,
       "question_ids": [
         "wch15_2023_january_q1",
@@ -5775,7 +5773,7 @@
       "que_hash": "f3f282e9491cc2da9a578470e6c452fa3b0be264328d6892bd5ef3346511c53e",
       "rms_hash": "9efff862e277b81fb03b79a4b702e54110474fe4cb1252adcedbf02def73dba2",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:41:12.145778+00:00",
+      "extracted_at": "2026-11-29T15:48:04.739845+00:00",
       "question_count": 53,
       "question_ids": [
         "wch15_2023_june_q1",
@@ -5848,7 +5846,7 @@
       "que_hash": "61ffbbdda399ac994955046053fee4c53f1ac79f503ff7c8e60902c564183176",
       "rms_hash": "4e2e11fbf17d277dd63dae7a74ae6e0fd313dc3b3d8aa7ece8a4f951412eef25",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:42:14.892997+00:00",
+      "extracted_at": "2026-11-29T15:54:00.087486+00:00",
       "question_count": 46,
       "question_ids": [
         "wch15_2023_october_q1",
@@ -5914,7 +5912,7 @@
       "que_hash": "37e6430d25ff08fc4ef086b5823cc6ad5d2b1b9874d31a306cdb04cf6e1dfb34",
       "rms_hash": "f8e634f87101fab4acd2488e4fb0781d16658e98478d0b92d702eed1190b7be9",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:43:16.627783+00:00",
+      "extracted_at": "2026-11-29T15:59:48.868450+00:00",
       "question_count": 43,
       "question_ids": [
         "wch15_2022_january_q1_a",
@@ -5977,7 +5975,7 @@
       "que_hash": "2a1ee71562dde06b083df4510ec24b353e2bc68709934f69a9955ea39b2ffc80",
       "rms_hash": "546cc70407646bf837734304ca8a814fc1fec1510bd5a448aa3983822bd882e7",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:44:20.105871+00:00",
+      "extracted_at": "2026-11-29T16:06:28.639220+00:00",
       "question_count": 44,
       "question_ids": [
         "wch15_2022_june_q1_a",
@@ -6041,7 +6039,7 @@
       "que_hash": "e270ee6d80356d8cd51346d0fb6d272c6b269dfc9a8d96ffe1f50752f0a5342c",
       "rms_hash": "c99f0551e623151e863a11f7391176c88d24191c64cc110a1d471c35982938e1",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:45:23.999968+00:00",
+      "extracted_at": "2026-11-29T16:11:57.940435+00:00",
       "question_count": 45,
       "question_ids": [
         "wch15_2022_october_q1",
@@ -6106,7 +6104,7 @@
       "que_hash": "edf13507d41199da9408c6bc8390e8c718476ac8489e2db3fb3a1279c9011f5d",
       "rms_hash": "9e58f3b6292bfb8b07934682c2b0da4e367f836a2fbec55a097e6d666648623b",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:46:24.428293+00:00",
+      "extracted_at": "2026-11-29T16:17:18.139512+00:00",
       "question_count": 45,
       "question_ids": [
         "wch15_2021_january_q1",
@@ -6171,7 +6169,7 @@
       "que_hash": "dfd304fbed631800e1a0c6c85bceeba179a032e9bcdcbdd4d6746e2f8d3a0c5d",
       "rms_hash": "dbabcb4de838a00671272e1de1f0f3124b6a2f360000be4468fe6d01a37b7881",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:47:35.452624+00:00",
+      "extracted_at": "2026-11-29T16:23:01.363023+00:00",
       "question_count": 50,
       "question_ids": [
         "wch15_2021_june_q1",
@@ -6241,7 +6239,7 @@
       "que_hash": "74410a54f17704e1cb275941eadca4293c46d5a62ebd9c06936dae3772b1597f",
       "rms_hash": "4bb63c815f60a681c7ae05970f97c33a7c248445187f071d28c6e3c49337da1a",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:48:57.315733+00:00",
+      "extracted_at": "2026-11-29T16:29:26.039376+00:00",
       "question_count": 56,
       "question_ids": [
         "wch15_2021_october_q1_a",
@@ -6317,7 +6315,7 @@
       "que_hash": "c5016a4a1147a6428ee4e3df06183387d104dd380f93753d0b798f6114394013",
       "rms_hash": "dd55e6e4fb5870bfeda8a897f67e39561b50509c479f16c5064b8adda612a745",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:50:07.515003+00:00",
+      "extracted_at": "2026-11-29T16:36:05.982703+00:00",
       "question_count": 49,
       "question_ids": [
         "wch15_2020_october_q1",
@@ -6386,7 +6384,7 @@
       "que_hash": "0e3b7521d95e59a62f48e993612023258085f3ad8ef7d86844a7450e790e5a4b",
       "rms_hash": "d5f140c2819ecae7b267dffeacc1e13216a3bf74ccfbd89da63d9e180daf7eb9",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:56:54.449872+00:00",
+      "extracted_at": "2026-11-29T15:26:56.089348+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2024_june_q1_a",
@@ -6434,7 +6432,7 @@
       "que_hash": "85716296b38bc2b4f74ca325c7407334a2e0ada6d8619076453104d6ad88d37b",
       "rms_hash": "206ed2e073fbc6f5e54a97c19d9f6cf2bf81557b28209f1308533e33c7cd5469",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:52:08.810654+00:00",
+      "extracted_at": "2026-11-29T14:43:52.774547+00:00",
       "question_count": 27,
       "question_ids": [
         "wch13_2026_january_q1_a_i",
@@ -6481,7 +6479,7 @@
       "que_hash": "afb9fcaf23979d79f8ad621e06235c55698880f4ea523ef835b1697af6e67efe",
       "rms_hash": "1a9c09c6540a4b17e73490338ee2252c6a7e81951d6fbfe56586edc095c0eb95",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:52:30.868120+00:00",
+      "extracted_at": "2026-11-29T14:44:22.871320+00:00",
       "question_count": 34,
       "question_ids": [
         "wch13_a_2026_january_q1_a_i",
@@ -6535,7 +6533,7 @@
       "que_hash": "9ce448c93e021ec1ceb3a31823e3ba9cc10918669750f8bd8fd77426467364fe",
       "rms_hash": "94c20e8184d104190fe09788379a720ac210ec4984eb14f281caa9d10b62d559",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:53:05.246203+00:00",
+      "extracted_at": "2026-11-29T14:53:14.696815+00:00",
       "question_count": 24,
       "question_ids": [
         "wch13_2026_june_q1_a",
@@ -6579,7 +6577,7 @@
       "que_hash": "42339466d3b88bec140911f8dde69e81d40dd0965770080770f1a0da3be220e5",
       "rms_hash": "e88a8676f4a469bf5f76610787072b127c0aa4b778479ca0493401c021d00b21",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:53:23.326317+00:00",
+      "extracted_at": "2026-11-29T14:53:38.551951+00:00",
       "question_count": 27,
       "question_ids": [
         "wch13_r_2026_june_q1_a",
@@ -6626,7 +6624,7 @@
       "que_hash": "b6333217ac90c790e9932d19d494911a5c439e51fbe27cc1768a3ecf3b76ac87",
       "rms_hash": "dde6e67395de97759ab445414714c1bd70f801b336c4886c008d5fcfac53646b",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:53:59.332967+00:00",
+      "extracted_at": "2026-11-29T15:00:16.688766+00:00",
       "question_count": 23,
       "question_ids": [
         "wch13_2025_january_q1_a_i",
@@ -6669,7 +6667,7 @@
       "que_hash": "3979a77595a080c02a810fce5f2fb7fc959dd231cf48276fe44c232bbca27062",
       "rms_hash": "94fc94891c52ce383e326b9471d4048fb21dd45ae2454def45d8edff55d8179e",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:54:35.995298+00:00",
+      "extracted_at": "2026-11-29T15:05:39.905664+00:00",
       "question_count": 26,
       "question_ids": [
         "wch13_2025_june_q1_a",
@@ -6715,7 +6713,7 @@
       "que_hash": "6b0e58fbe130160eac196d43d9888ac97da913225bdbc07d62e7ae8ac899bde6",
       "rms_hash": "8c2b705a4f0bffe97c2f5458dcf05e556acad7493e717bb136e0b4e785d7748c",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:55:17.389695+00:00",
+      "extracted_at": "2026-11-29T15:12:26.652891+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2025_october_q1_a",
@@ -6763,7 +6761,7 @@
       "que_hash": "9f3354d59a677942252750cf20381039dd3fe7dc7951071ce87f197fc172e6d9",
       "rms_hash": "4c88eb35aaaa84a99a6d36d4446ce21ff33d6ec4033e542e8bdb6370ba77c785",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:56:04.580860+00:00",
+      "extracted_at": "2026-11-29T15:19:30.835845+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2024_january_q1_a",
@@ -6811,7 +6809,7 @@
       "que_hash": "bf99a77d36ffb5833160bfcfa5e17af5d1c4af71d9f5f2284b3bcc4fc8ede864",
       "rms_hash": "2a7f42c5a6ce96f938eb67428937fb0e13fd743d2b646740f5ecc43ef40d8dfb",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:57:31.513551+00:00",
+      "extracted_at": "2026-11-29T15:27:47.236268+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_r_2024_june_q1_a",
@@ -6859,7 +6857,7 @@
       "que_hash": "982dfb1222cf4bd2705285b8a51b2155c652594deb92c88c2e01876b2cf7f162",
       "rms_hash": "1a8e972cdfe7cb2d0f061cac11a2ad88713eb8ceca97886d0857594d4509a741",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:58:09.157469+00:00",
+      "extracted_at": "2026-11-29T15:34:01.495300+00:00",
       "question_count": 25,
       "question_ids": [
         "wch13_2024_october_q1_a_i",
@@ -6904,8 +6902,8 @@
       "que_hash": "00412e0729a05f5848616f160794f98e27969728fa3ded5ab7258e026f1e4fc9",
       "rms_hash": "3614ea5975f50ac623bdbf2bcc47c5df5f646d4cec7e79aa5c949223903e63d3",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:58:46.507955+00:00",
-      "question_count": 26,
+      "extracted_at": "2026-11-29T15:40:01.382979+00:00",
+      "question_count": 27,
       "question_ids": [
         "wch13_2023_january_q1_a",
         "wch13_2023_january_q1_b",
@@ -6923,6 +6921,7 @@
         "wch13_2023_january_q3_a_ii",
         "wch13_2023_january_q3_a_iii",
         "wch13_2023_january_q3_a_iv",
+        "wch13_2023_january_q3_a_v",
         "wch13_2023_january_q3_a_vi",
         "wch13_2023_january_q3_a_vii",
         "wch13_2023_january_q3_b_i",
@@ -6950,7 +6949,7 @@
       "que_hash": "ea1b2640285a16a98d974d2d9c797a97b5f288bda595cdd1666c7928259f4a41",
       "rms_hash": "2d69b396a865a957efad7e5c8551fb1041ab664d8338d7f58f0ee278fa6353da",
       "status": "completed",
-      "extracted_at": "2026-09-28T11:59:23.883282+00:00",
+      "extracted_at": "2026-11-29T15:45:42.483482+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2023_june_q1_a_i",
@@ -6998,7 +6997,7 @@
       "que_hash": "25506ceee80e1583f97649d07305b1aa7095cbba1be365c029ad5df4dc86883b",
       "rms_hash": "601e19129696795268aaedd9c6cdce5aba74351bdad20b0199d8a0e84bde74da",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:00:09.682057+00:00",
+      "extracted_at": "2026-11-29T15:52:06.384965+00:00",
       "question_count": 24,
       "question_ids": [
         "wch13_2023_october_q1_a_i",
@@ -7042,7 +7041,7 @@
       "que_hash": "ffc062d1f84ca5c82635d588fbcec61942314fa151daa616d3190cc9c92d8d04",
       "rms_hash": "17a686ce256e27de637ccd0416b3d622461e6465ab3f3783c2ea20c20f649b08",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:01:01.848689+00:00",
+      "extracted_at": "2026-11-29T15:57:53.023574+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2022_january_q1_a_i",
@@ -7090,9 +7089,10 @@
       "que_hash": "db51584127a7c4162a5879289dd23c6e9e9dd8423e62176e3b74dfaff755a636",
       "rms_hash": "fe8c7786b2d2750a4b1e4dc1b25af127b43443469ae77fd660a41ec8e18abdf4",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:01:44.930812+00:00",
-      "question_count": 25,
+      "extracted_at": "2026-11-29T16:04:32.617388+00:00",
+      "question_count": 26,
       "question_ids": [
+        "wch13_2022_june_q1_a_i",
         "wch13_2022_june_q1_a_ii",
         "wch13_2022_june_q1_a_iii",
         "wch13_2022_june_q1_b_i",
@@ -7135,7 +7135,7 @@
       "que_hash": "5fe0d1d6adb50636982e03c818bee284925bd4d1ee35554229be5c3d469cb618",
       "rms_hash": "a21402869430cca83ffecd0bf3d803136b597ad23e0bdd583bd40c52baee61b5",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:02:26.963901+00:00",
+      "extracted_at": "2026-11-29T16:09:54.046354+00:00",
       "question_count": 27,
       "question_ids": [
         "wch13_2022_october_q1_a_i",
@@ -7182,8 +7182,8 @@
       "que_hash": "ae9ab3e616c1f909840d43c90ca0051aa7c45faa91ea119497a9879fa042e380",
       "rms_hash": "bcb83f0e5ce363f27596801f291eedefba5c219eab4daee0fbb82475730cab61",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:03:05.297745+00:00",
-      "question_count": 23,
+      "extracted_at": "2026-11-29T16:15:39.064528+00:00",
+      "question_count": 25,
       "question_ids": [
         "wch13_2021_january_q1_a_i",
         "wch13_2021_january_q1_a_ii",
@@ -7194,6 +7194,8 @@
         "wch13_2021_january_q2_a_ii",
         "wch13_2021_january_q2_b_i",
         "wch13_2021_january_q2_b_ii",
+        "wch13_2021_january_q2_b_iii",
+        "wch13_2021_january_q2_b_iv",
         "wch13_2021_january_q2_c_i",
         "wch13_2021_january_q2_c_ii",
         "wch13_2021_january_q3_a",
@@ -7225,7 +7227,7 @@
       "que_hash": "fe72f13a69e5ca91892f5b561410c0c1866510fe92e3e23665a58aabc0b64f38",
       "rms_hash": "20e73ca865b4c731c988bc12e8f3501e1fd038c9bb681edbfe576295c9c6240f",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:03:45.875154+00:00",
+      "extracted_at": "2026-11-29T16:20:56.534848+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2021_june_q1_a_i",
@@ -7273,7 +7275,7 @@
       "que_hash": "04b8d8156c6945a213c5da62c4cc4645c6ef9dc58ee82233b131d70d18c47616",
       "rms_hash": "e57aeacf773c260f023eaa6d218a317fc7b9ee16d51625b33641591402fe5301",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:04:35.161386+00:00",
+      "extracted_at": "2026-11-29T16:27:04.586303+00:00",
       "question_count": 29,
       "question_ids": [
         "wch13_2021_october_q1_a",
@@ -7322,7 +7324,7 @@
       "que_hash": "5e6acb2a6b718556be5f05136c43c28bb566f1a196aca24f256d7733246c3067",
       "rms_hash": "8a7b8a54b4d09c9ef4571935af575e897c5b62ec8d750f9d9a534840df7b25a8",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:05:00.195447+00:00",
+      "extracted_at": "2026-11-29T16:31:59.641387+00:00",
       "question_count": 25,
       "question_ids": [
         "wch13_2020_january_q1_a_i",
@@ -7367,7 +7369,7 @@
       "que_hash": "bf3e12123ea6ff1ccf24afe27448be5c9ddc6884ed08071a267cc660c5c23a7d",
       "rms_hash": "20b20e9d88620b2bffe5f41bcc15fca68aa62aaef7cc35306cbb6182761efc62",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:05:24.120851+00:00",
+      "extracted_at": "2026-11-29T16:34:25.119772+00:00",
       "question_count": 26,
       "question_ids": [
         "wch13_2020_october_q1_a",
@@ -7413,8 +7415,8 @@
       "que_hash": "1b8d941fa2148b129b4ff01af809d30d686e178f7a4b3db6cd7515be89d6d512",
       "rms_hash": "6afe1978f1c75a67907914e5bf146a2aea652760b1f083ce30e066dde954a19f",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:05:50.568728+00:00",
-      "question_count": 25,
+      "extracted_at": "2026-11-29T16:39:40.760860+00:00",
+      "question_count": 26,
       "question_ids": [
         "wch13_2019_june_q1_a",
         "wch13_2019_june_q1_b",
@@ -7433,6 +7435,7 @@
         "wch13_2019_june_q2_d_ii",
         "wch13_2019_june_q3_a_i",
         "wch13_2019_june_q3_a_ii",
+        "wch13_2019_june_q3_a_iii",
         "wch13_2019_june_q3_b_i",
         "wch13_2019_june_q3_b_ii",
         "wch13_2019_june_q3_b_iii",
@@ -7458,7 +7461,7 @@
       "que_hash": "a1a0b836b8cc0e045e1189c18f74df99bdada0c311c5dcf0109750838f445639",
       "rms_hash": "b21dd1ee3207713f05d2e978e483465ca985f6a5566797023f36584d38748ea6",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:06:12.258498+00:00",
+      "extracted_at": "2026-11-29T16:41:11.611727+00:00",
       "question_count": 28,
       "question_ids": [
         "wch13_2019_october_q1_a_i",
@@ -7506,7 +7509,7 @@
       "que_hash": "eb1b1950d48451d54f09819611d9e134e7df0aa215b1d9e6bdba3d2df2530d37",
       "rms_hash": "a11d10d5075ba375b932f19627945f4261ecaaf7a62bb3eeb31e1644ea269f75",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:50:54.655621+00:00",
+      "extracted_at": "2026-11-29T14:48:38.887603+00:00",
       "question_count": 25,
       "question_ids": [
         "wch16_2026_january_q1_a_i",
@@ -7551,7 +7554,7 @@
       "que_hash": "505133ecd0877caf3ce6987552fc95f58a896851bd1c96cecb7ea246e42047c1",
       "rms_hash": "2a16cd23268eb8da9197c8e9cba9ce0d6e6f31d8e89ed853a42a25023e4d1ca1",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:51:20.980763+00:00",
+      "extracted_at": "2026-11-29T14:49:19.819321+00:00",
       "question_count": 29,
       "question_ids": [
         "wch16_a_2026_january_q1_a_i",
@@ -7600,7 +7603,7 @@
       "que_hash": "4038bf36404808e4913e333b71bacd2556957bb67f943fb2c8db76753cbc9759",
       "rms_hash": "7885336765d6885a5c673066637a4a73fe40f4f6cce49764b83779b2bcb632a4",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:51:51.778297+00:00",
+      "extracted_at": "2026-11-29T14:57:16.002468+00:00",
       "question_count": 21,
       "question_ids": [
         "wch16_2026_june_q1_a_i",
@@ -7641,7 +7644,7 @@
       "que_hash": "e28f5fa59d4d044e63e942a50592c37e1688aef70426ae8fc91d4392829580b6",
       "rms_hash": "0c9e4d5ae1b181dfd7de3713b75ba8f420b53a015770be325e38292f10a6ff80",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:52:08.063980+00:00",
+      "extracted_at": "2026-11-29T14:57:41.535088+00:00",
       "question_count": 27,
       "question_ids": [
         "wch16_r_2026_june_q1_a_i",
@@ -7688,7 +7691,7 @@
       "que_hash": "185abdbd8f02d98c7460c5dd1e165824c7697628c4af84e3e0a48a8b06e787fa",
       "rms_hash": "24f09a61e848999475f1e981936bb5685d4ed5e182b3f781f3f1eb3fa6f32d90",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:52:48.782697+00:00",
+      "extracted_at": "2026-11-29T15:03:21.728054+00:00",
       "question_count": 26,
       "question_ids": [
         "wch16_2025_january_q1_a_i",
@@ -7734,7 +7737,7 @@
       "que_hash": "6e56184b374433913aa47bc1fef9195d7193fe643fc464d1b39d8db29facd0a3",
       "rms_hash": "aa5f420a5d146b8673fa8538b0e638a08c76b1b8941493940f29be94cb9779d0",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:53:16.954761+00:00",
+      "extracted_at": "2026-11-29T15:09:06.995557+00:00",
       "question_count": 26,
       "question_ids": [
         "wch16_2025_june_q1_a_i",
@@ -7780,8 +7783,8 @@
       "que_hash": "a591f2695c24e197102765791d5f12cc9a9a6f5ff501a98d1e5f7db4c49eed18",
       "rms_hash": "e7e8bd0400f1650adc2d8b2ab5bf4b0832f04d455c9598b94e3298b34054d586",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:53:46.097749+00:00",
-      "question_count": 22,
+      "extracted_at": "2026-11-29T15:16:16.513849+00:00",
+      "question_count": 24,
       "question_ids": [
         "wch16_2025_october_q1_a_i",
         "wch16_2025_october_q1_a_ii",
@@ -7796,10 +7799,12 @@
         "wch16_2025_october_q2_c_iii",
         "wch16_2025_october_q2_d_i",
         "wch16_2025_october_q2_d_ii",
+        "wch16_2025_october_q2_d_iii",
         "wch16_2025_october_q2_d_iv",
         "wch16_2025_october_q3_a_i",
         "wch16_2025_october_q3_a_ii",
         "wch16_2025_october_q3_a_iii",
+        "wch16_2025_october_q3_b",
         "wch16_2025_october_q3_c",
         "wch16_2025_october_q4_a",
         "wch16_2025_october_q4_b",
@@ -7822,7 +7827,7 @@
       "que_hash": "c5965d6dd62dfd1d831e8a29172325f884f7a45d1b306712cd5cff0e8871158e",
       "rms_hash": "5f951f790044614416626f15102e2b4ec90874b84d22a9e4f38e5846688d4cf9",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:53:59.529762+00:00",
+      "extracted_at": "2026-11-29T15:16:37.645762+00:00",
       "question_count": 24,
       "question_ids": [
         "wch16_a_2025_october_q1_a_i",
@@ -7866,7 +7871,7 @@
       "que_hash": "4367f1db7c6ad59d79942eea0b2a309586f3c2079511a11240bf5f083ae6d990",
       "rms_hash": "3cb298efaf035fa8227ecaf0bb16bd0e7f217bec94f0d1bb2f0f93ce9c0d4286",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:54:38.357714+00:00",
+      "extracted_at": "2026-11-29T15:22:42.591279+00:00",
       "question_count": 30,
       "question_ids": [
         "wch16_2024_january_q1_a_i",
@@ -7916,7 +7921,7 @@
       "que_hash": "793766601847099fe81c2ab18c7962bbbfbe07845c8b8f29c206db9b0dd53a9a",
       "rms_hash": "a13a2577d2f1243883aa0f030d016208c183e981e25b8b94595ea02d01a50651",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:55:15.747238+00:00",
+      "extracted_at": "2026-11-29T15:31:03.150955+00:00",
       "question_count": 25,
       "question_ids": [
         "wch16_2024_june_q1_a",
@@ -7961,7 +7966,7 @@
       "que_hash": "83f270cae3996d53ed724d9830b71461d79515ef55c78b63ba4892ee3cd45f4e",
       "rms_hash": "b6ab1a73e7cc973dd727012b27e14f2d18dc8987649f3d312cd13cb92ee883af",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:55:55.254996+00:00",
+      "extracted_at": "2026-11-29T15:37:02.794668+00:00",
       "question_count": 25,
       "question_ids": [
         "wch16_2024_october_q1_a_i",
@@ -8006,7 +8011,7 @@
       "que_hash": "8829b0352aa72f8b465568edd623352df205f59c6b3abfeabb33da8c073672ac",
       "rms_hash": "766d38e5474af7f4c89a9221d6ce5b8cf3a659c4e63c71156bdf225ccf8a8b3a",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:56:40.211475+00:00",
+      "extracted_at": "2026-11-29T15:43:11.252345+00:00",
       "question_count": 27,
       "question_ids": [
         "wch16_2023_january_q1_a",
@@ -8053,8 +8058,8 @@
       "que_hash": "d43ad2813ab27750c2e18fe491ec8e141d8be8a7036b0fa66eb3981a33bb4491",
       "rms_hash": "d698245feabc792b41601d6f318773509435f9945b189ffb93683e3870ff3eb6",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:57:27.926256+00:00",
-      "question_count": 32,
+      "extracted_at": "2026-11-29T15:49:29.763828+00:00",
+      "question_count": 31,
       "question_ids": [
         "wch16_2023_june_q1_a_i",
         "wch16_2023_june_q1_a_ii",
@@ -8077,7 +8082,6 @@
         "wch16_2023_june_q3_d_i",
         "wch16_2023_june_q3_d_ii",
         "wch16_2023_june_q3_d_iii",
-        "wch16_2023_june_q3_e_i",
         "wch16_2023_june_q3_e_i",
         "wch16_2023_june_q3_e_ii",
         "wch16_2023_june_q4_a",
@@ -8105,8 +8109,8 @@
       "que_hash": "e4cabab2130d47aa9f711b4eb985351e41fce45965d9a9b0ee2e1a06ee1b7c76",
       "rms_hash": "2b0d325284a88a8e71c572e50669e3e316750e34e37f3e65751bc4019cacdc98",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:58:10.022325+00:00",
-      "question_count": 28,
+      "extracted_at": "2026-11-29T15:55:00.090549+00:00",
+      "question_count": 29,
       "question_ids": [
         "wch16_2023_october_q1_a_i",
         "wch16_2023_october_q1_a_ii",
@@ -8118,6 +8122,7 @@
         "wch16_2023_october_q2_a",
         "wch16_2023_october_q2_b_i",
         "wch16_2023_october_q2_b_ii",
+        "wch16_2023_october_q2_b_iii",
         "wch16_2023_october_q2_b_iv",
         "wch16_2023_october_q2_b_v",
         "wch16_2023_october_q2_c",
@@ -8153,7 +8158,7 @@
       "que_hash": "d772b8b2a2c3fad4cf6e02257081bf1524532246b67a2ae3e72df7dbdca07c9b",
       "rms_hash": "aaded865f163a21ff59b3e6d14c1d0d1f7d51e5a97087d866431e9ebe22e67bd",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:59:03.388084+00:00",
+      "extracted_at": "2026-11-29T16:00:57.968983+00:00",
       "question_count": 33,
       "question_ids": [
         "wch16_2022_january_q1_a",
@@ -8206,8 +8211,8 @@
       "que_hash": "38c24639eca1edd38640c2ac326909e6bed8fd9cc37892d31bf1d1b0f7ea625e",
       "rms_hash": "e35710fe61873d7b6fa5672288ac3136ee8bbd73f0aeb9a636bc6c72f17a4c9d",
       "status": "completed",
-      "extracted_at": "2026-09-28T12:59:42.972907+00:00",
-      "question_count": 24,
+      "extracted_at": "2026-11-29T16:01:51.932218+00:00",
+      "question_count": 23,
       "question_ids": [
         "wch16_unused_2022_january_q1_a",
         "wch16_unused_2022_january_q1_b",
@@ -8223,7 +8228,6 @@
         "wch16_unused_2022_january_q2_b_i",
         "wch16_unused_2022_january_q2_b_ii",
         "wch16_unused_2022_january_q2_c",
-        "wch16_unused_2022_january_q2_d",
         "wch16_unused_2022_january_q2_d",
         "wch16_unused_2022_january_q3_a_i",
         "wch16_unused_2022_january_q3_a_ii",
@@ -8250,7 +8254,7 @@
       "que_hash": "6b425ae7bae45eb9472748ed0fdc17347c42b0b33ecfe7f6e85abb9bbfc14e85",
       "rms_hash": "55ff4c510c72782ad2d744ce1a2fe2da4aab297157a262243d7e64ecbc1a7814",
       "status": "completed",
-      "extracted_at": "2026-09-28T13:00:24.118222+00:00",
+      "extracted_at": "2026-11-29T16:07:22.367871+00:00",
       "question_count": 28,
       "question_ids": [
         "wch16_2022_june_q1_a_i",
@@ -8298,7 +8302,7 @@
       "que_hash": "bdc7461f4d4ce7ee6a919a2f7bacab5b5956bf5c2ad4c87a6df868a18f2ce77d",
       "rms_hash": "dc0e84c0e50a8f383451b185a3589faa2017b3fc2b55ebf8ebcb1e8ea51e4945",
       "status": "completed",
-      "extracted_at": "2026-09-28T13:01:05.099648+00:00",
+      "extracted_at": "2026-11-29T16:12:52.748189+00:00",
       "question_count": 25,
       "question_ids": [
         "wch16_2022_october_q1_a_i",
@@ -8343,7 +8347,7 @@
       "que_hash": "aaefab46bdec09bc10797b26508b19f3086e07b7581560b6a5278676f2243176",
       "rms_hash": "d68e2febd07e047c01f845681790d50e213a3c8f4b6b3a1ba178ade3f27f6b7a",
       "status": "completed",
-      "extracted_at": "2026-09-28T13:01:45.050720+00:00",
+      "extracted_at": "2026-11-29T16:18:09.538943+00:00",
       "question_count": 27,
       "question_ids": [
         "wch16_2021_january_q1_a_i",
@@ -8390,8 +8394,8 @@
       "que_hash": "e133f2d0209ffadaecc97628015b4d54c91a4de115a857a0ba723f5494a79b3a",
       "rms_hash": "72c26049b43ba024d179b1c68bcf66bb6a9fd66e2843f2f2798181e9691ef3ff",
       "status": "completed",
-      "extracted_at": "2026-09-28T13:02:35.631559+00:00",
-      "question_count": 33,
+      "extracted_at": "2026-11-29T16:24:07.260248+00:00",
+      "question_count": 32,
       "question_ids": [
         "wch16_2021_june_q1_a_i",
         "wch16_2021_june_q1_a_ii",
@@ -8400,7 +8404,6 @@
         "wch16_2021_june_q1_b_i",
         "wch16_2021_june_q1_b_ii",
         "wch16_2021_june_q1_b_iii",
-        "wch16_2021_june_q1_b_iv",
         "wch16_2021_june_q1_c",
         "wch16_2021_june_q2_a",
         "wch16_2021_june_q2_b",
@@ -8443,7 +8446,7 @@
       "que_hash": "e5db45089d1fef78f39bef9d070cf8744e7e6e05c3bb914a51782a6542bee6ef",
       "rms_hash": "806f14c4214e757cff5ffa549cd0392543aeaef7eea044d5825736faea331ade",
       "status": "completed",
-      "extracted_at": "2026-09-28T13:03:17.132519+00:00",
+      "extracted_at": "2026-11-29T16:30:21.217644+00:00",
       "question_count": 28,
       "question_ids": [
         "wch16_2021_october_q1_a_i",
@@ -8491,8 +8494,8 @@
       "que_hash": "0ca926b391017a61798521723879ffedb2d598e796723d91de4d6d20fb4ce8f3",
       "rms_hash": "34ad73af49323cb45e8fe103b22a5b1c414e05c234e1cb6b9e1edb39cc9100c4",
       "status": "completed",
-      "extracted_at": "2026-09-28T13:04:04.373804+00:00",
-      "question_count": 26,
+      "extracted_at": "2026-11-29T16:37:13.874590+00:00",
+      "question_count": 28,
       "question_ids": [
         "wch16_2020_october_q1_a_i",
         "wch16_2020_october_q1_a_ii",
@@ -8505,6 +8508,8 @@
         "wch16_2020_october_q2_b_i",
         "wch16_2020_october_q2_b_ii",
         "wch16_2020_october_q3_a",
+        "wch16_2020_october_q3_b",
+        "wch16_2020_october_q3_c",
         "wch16_2020_october_q3_d_i",
         "wch16_2020_october_q3_d_ii",
         "wch16_2020_october_q3_d_iii",

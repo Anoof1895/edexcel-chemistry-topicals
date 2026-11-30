@@ -123,7 +123,9 @@ def is_subsequent_marker(line_txt: str, current_qnum: Optional[str]) -> bool:
             return True
         else:
             if cur_alpha:
-                return ord(cand_let) > ord(cur_alpha)
+                # A bare letter marker like '(c)' appearing strictly below a nested Roman subpart
+                # (e.g. mislabeled '17(c)(ii)') always starts a new lettered part!
+                return ord(cand_let) > ord(cur_alpha) or (cand_let == cur_alpha and cur_roman is not None)
             return True
 
     if m_qnum:
@@ -227,7 +229,19 @@ class PDFProcessor:
         page = self.doc[page_index]
         pw, ph = page.rect.width, page.rect.height
 
-        # Strict Top Boundary Clamping: Never expand above preceding text blocks or Section rubrics on question pages
+        page_drawings = page.get_drawings()
+        outer_borders = [
+            d["rect"] for d in page_drawings
+            if d["rect"].width > pw * 0.7 and d["rect"].height > 400
+        ]
+        page_tables = []
+        if not is_mcq:
+            try:
+                page_tables = list(page.find_tables().tables)
+            except Exception:
+                page_tables = []
+
+        # Strict Top Boundary Clamping: Never expand above preceding text blocks, tables, outer page borders, or Section rubrics
         orig_ymin_pts = ymin / scale * ph
         page_blocks = page.get_text("blocks")
         prev_blocks = [b for b in page_blocks if b[3] <= orig_ymin_pts - 0.5 and b[3] > 30 and "DO NOT WRITE" not in b[4] and "*" not in b[4]]
@@ -249,6 +263,48 @@ class PDFProcessor:
             min_allowed_ymin_pts = max(min_allowed_ymin_pts, prev_text_y1_pts + 1.5)
         if rubric_ceiling_pts is not None:
             min_allowed_ymin_pts = max(min_allowed_ymin_pts, rubric_ceiling_pts)
+
+        # Strip outer rounded page frame borders and preceding table/diagram/box borders
+        # for BOTH MCQ and Theory/stem crops so top-of-page questions never clip the grey
+        # rounded page frame and subparts never back up into preceding diagrams/tables.
+        border_max_y1_pts = None
+        if scan_markers or is_stem or clamp_horizontal:
+            if outer_borders:
+                border = outer_borders[0]
+                ymax_pts_init = ymax / scale * ph
+                if orig_ymin_pts >= border.y0 - 15.0 and ymax_pts_init > border.y0 + 15.0:
+                    # Find first real content strictly inside the border so we clear the
+                    # top rounded-corner stroke (~8-8.5pt) without ever clipping text
+                    inside_y0s = [
+                        b[1] for b in page_blocks
+                        if b[1] >= border.y0 + 4.0 and b[1] < ymax_pts_init
+                        and b[4].strip() and "DO NOT WRITE" not in b[4] and "*P" not in b[4]
+                    ]
+                    first_inside_y0 = min(inside_y0s) if inside_y0s else orig_ymin_pts
+                    border_top_safe = min(first_inside_y0 - 1.5, border.y0 + 8.5)
+                    if border_top_safe > border.y0 + 2.0:
+                        min_allowed_ymin_pts = max(min_allowed_ymin_pts, border_top_safe)
+                border_max_y1_pts = border.y1 - 6.0
+
+            # Never pull in bottom horizontal borders of preceding tables, boxes, or diagrams
+            for t in page_tables:
+                if t.bbox[3] <= orig_ymin_pts - 0.5 and t.bbox[3] > 30:
+                    min_allowed_ymin_pts = max(min_allowed_ymin_pts, t.bbox[3] + 2.5)
+            for d in page_drawings:
+                r = d["rect"]
+                if (
+                    r.y1 <= orig_ymin_pts - 0.5
+                    and r.y1 > 35
+                    and r.height < ph * 0.70
+                    and r.width < pw * 0.90
+                    and (r.width > 30 or (r.width > 12 and r.height >= 4))
+                ):
+                    min_allowed_ymin_pts = max(min_allowed_ymin_pts, r.y1 + 2.5)
+            for info in page.get_image_info():
+                ibbox = info.get("bbox")
+                if ibbox and ibbox[3] <= orig_ymin_pts - 0.5 and ibbox[3] > 35:
+                    min_allowed_ymin_pts = max(min_allowed_ymin_pts, ibbox[3] + 2.5)
+
         if min_allowed_top_pts is not None:
             min_allowed_ymin_pts = max(min_allowed_ymin_pts, min_allowed_top_pts)
 
@@ -259,6 +315,15 @@ class PDFProcessor:
             ymin = ymin_pts / ph * scale
         else:
             ymin = max(0.0, ymin - top_safety_pad)
+            ymin_pts = ymin / scale * ph
+
+        # Table-Boundary Top Snap (Theory only): Never slice through the top of a table or its header row
+        if not is_mcq and (scan_markers or is_stem) and page_tables:
+            for t in page_tables:
+                if t.bbox[1] < ymin_pts < t.bbox[3] - 4.0:
+                    if t.bbox[1] >= min_allowed_ymin_pts - 4.0:
+                        ymin_pts = max(min_allowed_ymin_pts, t.bbox[1] - 3.0)
+                        ymin = ymin_pts / ph * scale
 
         # Strict Bottom Boundary Clamping:
         next_marker_y0_pts = None
@@ -535,12 +600,23 @@ class PDFProcessor:
                                 if next_marker_y0_pts is None or line_y0 < next_marker_y0_pts:
                                     next_marker_y0_pts = line_y0
                             elif marker_pat.match(line_txt):
-                                if not UNIT_OR_TIME_FILTER.search(line_txt):
+                                in_table = any(
+                                    t.bbox[1] - 1.0 <= line_y0 <= t.bbox[3] + 1.0
+                                    and t.bbox[0] - 2.0 <= l["bbox"][0] <= t.bbox[2] + 2.0
+                                    for t in page_tables
+                                )
+                                is_decimal = bool(re.match(r"^\s*\d+\.\d+", line_txt))
+                                if not in_table and not is_decimal and not UNIT_OR_TIME_FILTER.search(line_txt):
                                     if not current_qnum or is_subsequent_marker(line_txt, current_qnum):
                                         if l["bbox"][0] < 120:
                                             if next_marker_y0_pts is None or line_y0 < next_marker_y0_pts:
                                                 next_marker_y0_pts = line_y0
-                            elif line_y0 > ph * 0.85 and (re.search(r"\*P\d+|Turn\s+over", line_txt, re.I) or (line_y0 > ph * 0.91 and re.match(r"^\s*\d{1,2}\s*$", line_txt))):
+                            elif re.search(r"\bBLANK\s+PAGE\b", line_txt, re.I) or (
+                                line_y0 > ph * 0.85 and (
+                                    re.search(r"\*P\d+|Turn\s+over|\bP\d+A\b", line_txt, re.I)
+                                    or (line_y0 > ph * 0.91 and re.match(r"^\s*\d{1,2}\s*$", line_txt))
+                                )
+                            ):
                                 if next_marker_y0_pts is None or line_y0 < next_marker_y0_pts:
                                     next_marker_y0_pts = line_y0
 
@@ -733,12 +809,19 @@ class PDFProcessor:
                 xmax_pts = max(xmax / scale * pw, min(pw * 0.915, max_draw_x1 + 16))
                 xmax = xmax_pts / pw * scale
 
-        # Total line enclosure: Ensure ymax encloses the current question's total line if detected
+        # Total line enclosure: Ensure ymax encloses the current question's total line ONLY if compact
+        # (prevents pulling in 200+ pts of empty calculation space between prompt and Total line)
         if cur_question_total_y1 is not None:
             cur_ymax_pts = ymax / scale * ph
-            if cur_question_total_y1 > cur_ymax_pts:
+            if cur_question_total_y1 > cur_ymax_pts and (is_mcq or (cur_question_total_y1 - cur_ymax_pts) <= 45.0):
                 cur_ymax_pts = min(ph * 0.96, cur_question_total_y1)
                 ymax = cur_ymax_pts / ph * scale
+
+        # Clamp bottom strictly inside outer page border for theory / stem crops
+        if border_max_y1_pts is not None:
+            cur_ymax_pts = ymax / scale * ph
+            if cur_ymax_pts > border_max_y1_pts:
+                ymax = border_max_y1_pts / ph * scale
 
         # Absolute Hard Clamp at Next Marker:
         # Under NO circumstances can any crop touch or cross into the next question or subpart marker
@@ -797,11 +880,15 @@ class PDFProcessor:
         bot_pad = padding_bottom if padding_bottom is not None else max(padding, 16)
         lower = min(h, int(ymax / scale * h) + bot_pad)
 
-        # Ensure padding_bottom never causes lower to cross or touch next_marker_y0_pts
+        # Ensure padding_bottom never causes lower to cross or touch next_marker_y0_pts or outer page border
         if scan_markers and next_marker_y0_pts is not None:
             max_lower_px = int((next_marker_y0_pts - (4 if is_mcq else 10)) / ph * h)
             if max_lower_px > upper + 20:
                 lower = min(lower, max_lower_px)
+        if border_max_y1_pts is not None:
+            max_border_px = int(border_max_y1_pts / ph * h)
+            if max_border_px > upper + 20:
+                lower = min(lower, max_border_px)
 
         # Robust Safety Clamping: Ensure valid, non-empty bounding box within image boundaries
         left = max(0, min(left, w - 20))
@@ -845,78 +932,348 @@ class PDFProcessor:
         return overlap / min(h_a, h_b)
 
     @staticmethod
+    def strip_bottom_divider_rule(
+        img: Image.Image,
+        bottom_margin_px: int = 18,
+        bg_threshold: int = 245,
+        return_changed: bool = False
+    ):
+        """
+        Detects and strips Edexcel's isolated full-width bottom horizontal separator rule
+        (1-10px solid grey line spanning >= 65% of image width below '(Total for Question X = 1 mark)')
+        from MCQ crops, normalizing clean bottom whitespace padding (~18px).
+
+        Safety guards:
+        - Scans only the bottom band (last max(200px, 30% height), never above y=40).
+        - Requires an isolated horizontal stroke (height 1-10px, width >= 65%, solid density >= 85%).
+        - Requires at least 1 pure-white row strictly above the line (prevents ever clipping
+          table bottom borders, diagram boxes, checkboxes, or text descenders).
+        - Requires only pure white padding below the line.
+        - If no isolated wide horizontal rule is detected, returns the image completely untouched.
+        """
+        if img is None or img.height < 60 or img.width < 100:
+            return (img, False) if return_changed else img
+
+        gray = img.convert("L")
+        w, h = gray.size
+        data = gray.tobytes()
+
+        def row_has_ink(y_idx: int) -> bool:
+            start = y_idx * w
+            row = data[start : start + w]
+            return min(row) < bg_threshold
+
+        # 1. Find the lowest non-white row in the image
+        last_ink_y = None
+        for y in range(h - 1, -1, -1):
+            if row_has_ink(y):
+                last_ink_y = y
+                break
+        if last_ink_y is None or last_ink_y < 40:
+            return (img, False) if return_changed else img
+
+        # 2. Measure contiguous non-white band ending at last_ink_y
+        band_top = last_ink_y
+        while band_top > 0 and row_has_ink(band_top - 1):
+            band_top -= 1
+        band_h = last_ink_y - band_top + 1
+
+        # Must be a thin horizontal line (1-10px) in the bottom band, with pure white above it
+        min_allowed_y = max(40, h - max(200, int(h * 0.30)))
+        if not (1 <= band_h <= 10) or band_top < min_allowed_y or band_top < 2:
+            return (img, False) if return_changed else img
+
+        # Must have a clean pure-white row strictly above the rule (never connected to vertical table borders!)
+        if row_has_ink(band_top - 1):
+            return (img, False) if return_changed else img
+
+        # 3. Verify solid wide horizontal line: coverage >= 65%, span >= 65%, solid density >= 85%
+        is_wide_solid_rule = False
+        for y in range(band_top, last_ink_y + 1):
+            start = y * w
+            row = data[start : start + w]
+            first_x = -1
+            last_x = -1
+            ink_count = 0
+            for x, val in enumerate(row):
+                if val < bg_threshold:
+                    ink_count += 1
+                    if first_x == -1:
+                        first_x = x
+                    last_x = x
+            if ink_count > 0:
+                span_px = last_x - first_x + 1
+                coverage = ink_count / w
+                span_ratio = span_px / w
+                density = ink_count / span_px
+                if coverage >= 0.65 and span_ratio >= 0.65 and density >= 0.85:
+                    is_wide_solid_rule = True
+                    break
+
+        if not is_wide_solid_rule:
+            return (img, False) if return_changed else img
+
+        # 4. Find bottom of actual question content strictly above the stripped rule
+        prev_content_y = None
+        for y in range(band_top - 1, -1, -1):
+            if row_has_ink(y):
+                prev_content_y = y
+                break
+        if prev_content_y is None or prev_content_y < 20:
+            return (img, False) if return_changed else img
+
+        # 5. Crop above the rule and normalize clean pure-white bottom padding (~18px)
+        cropped = img.crop((0, 0, w, prev_content_y + 1))
+        out = Image.new("RGB", (w, cropped.height + bottom_margin_px), (255, 255, 255))
+        out.paste(cropped, (0, 0))
+        return (out, True) if return_changed else out
+
+    @staticmethod
+    def strip_top_page_frame_border(
+        img: Image.Image,
+        top_margin_px: int = 18,
+        bg_threshold: int = 245,
+        return_changed: bool = False
+    ):
+        """
+        Detects and strips Edexcel's isolated top rounded grey page-frame border
+        (from the 'DO NOT WRITE IN THIS AREA' outer page rectangle) strictly above
+        the first text/content block, normalizing top padding to ~18px pure white.
+
+        Safety guards (prevents ever touching tables, boxes, or diagrams):
+        - Scans ONLY the top strip (first min(140px, 28% height)).
+        - Contiguous band height must be 1..36px (stroke ~8-12px + rounded corner arcs ~6-15px).
+        - Requires at least 2 pure-white rows strictly beneath the band (anything
+          connected vertically to a table/diagram/box side wall is rejected).
+        - Requires at least one wide solid horizontal row in the band (span >= 65% of
+          image width, solid density >= 85%).
+        - The darkest wide solid row MUST be neutral light/medium grey (luma 95..240,
+          channel spread <= 20), strictly excluding black table/diagram borders (< 95)
+          and colored graphics.
+        - Any narrower corner-arc rows inside the band must also be light/medium grey
+          and occupy <= 25% of image width (never eating a short text line).
+        - Requires real content strictly below the white gap; otherwise returns untouched.
+        """
+        if img is None or img.height < 60 or img.width < 100:
+            return (img, False) if return_changed else img
+
+        rgb = img.convert("RGB")
+        gray = rgb.convert("L")
+        w, h = gray.size
+        gdata = gray.tobytes()
+
+        def row_has_ink(y_idx: int) -> bool:
+            start = y_idx * w
+            return min(gdata[start : start + w]) < bg_threshold
+
+        # 1. Find first non-white row in top strip
+        max_scan = min(140, int(h * 0.28))
+        first_ink_y = None
+        for y in range(max_scan):
+            if row_has_ink(y):
+                first_ink_y = y
+                break
+        if first_ink_y is None:
+            return (img, False) if return_changed else img
+
+        # 2. Measure contiguous non-white band starting at first_ink_y
+        band_bot = first_ink_y
+        max_band_bot = min(h - 3, first_ink_y + 38)
+        while band_bot + 1 <= max_band_bot and row_has_ink(band_bot + 1):
+            band_bot += 1
+        band_h = band_bot - first_ink_y + 1
+        if not (1 <= band_h <= 36):
+            return (img, False) if return_changed else img
+
+        # 3. Require at least 2 pure-white rows strictly beneath band_bot
+        if band_bot + 2 >= h or row_has_ink(band_bot + 1) or row_has_ink(band_bot + 2):
+            return (img, False) if return_changed else img
+
+        # 4. Inspect rows in [first_ink_y .. band_bot] for wide neutral-grey frame stroke
+        rgb_data = rgb.tobytes()
+        darkest_wide_luma = None
+        darkest_wide_sat = None
+        has_wide_solid_row = False
+
+        for y in range(first_ink_y, band_bot + 1):
+            start = y * w
+            row = gdata[start : start + w]
+            fx = -1
+            lx = -1
+            cnt = 0
+            for x, val in enumerate(row):
+                if val < bg_threshold:
+                    cnt += 1
+                    if fx == -1:
+                        fx = x
+                    lx = x
+            if cnt == 0:
+                continue
+            span = lx - fx + 1
+            span_ratio = span / w
+            density = cnt / span
+
+            base = y * w * 3
+            rs = gs = bs = 0
+            for x in range(fx, lx + 1):
+                if row[x] < bg_threshold:
+                    rs += rgb_data[base + x * 3]
+                    gs += rgb_data[base + x * 3 + 1]
+                    bs += rgb_data[base + x * 3 + 2]
+            ar, ag, ab = rs / cnt, gs / cnt, bs / cnt
+            luma = (ar + ag + ab) / 3.0
+            sat = max(ar, ag, ab) - min(ar, ag, ab)
+
+            if span_ratio >= 0.65 and density >= 0.85:
+                has_wide_solid_row = True
+                if darkest_wide_luma is None or luma < darkest_wide_luma:
+                    darkest_wide_luma = luma
+                    darkest_wide_sat = sat
+            else:
+                # Corner-arc / anti-aliased edge row: must be light/medium grey and narrow
+                if cnt / w > 0.25 or luma < 95.0 or sat > 22.0:
+                    return (img, False) if return_changed else img
+
+        if (
+            not has_wide_solid_row
+            or darkest_wide_luma is None
+            or not (95.0 <= darkest_wide_luma <= 240.0)
+            or darkest_wide_sat is None
+            or darkest_wide_sat > 20.0
+        ):
+            return (img, False) if return_changed else img
+
+        # 5. Find first real content row strictly below the white gap
+        next_content_y = None
+        for y in range(band_bot + 1, h):
+            if row_has_ink(y):
+                next_content_y = y
+                break
+        if next_content_y is None or (h - next_content_y) < 30:
+            return (img, False) if return_changed else img
+
+        # 6. Crop from first real content row downwards and add clean ~18px top white margin
+        cropped = rgb.crop((0, next_content_y, w, h))
+        out = Image.new("RGB", (w, cropped.height + top_margin_px), (255, 255, 255))
+        out.paste(cropped, (0, top_margin_px))
+        return (out, True) if return_changed else out
+
+    @staticmethod
+    def trim_vertical_whitespace(
+        img: Image.Image,
+        padding_top: int = 16,
+        padding_bottom: int = 18,
+        bg_threshold: int = 248
+    ) -> Image.Image:
+        """
+        Trims excessive pure-white vertical margins from top and bottom of an image
+        while preserving full horizontal width and keeping clean breathing room.
+        Preserves graphs, grids, tables, and structured answer boxes (any non-white pixels).
+        """
+        if img is None or img.height < 10 or img.width < 10:
+            return img
+        gray = img.convert("L")
+        # Threshold: non-white pixels (< bg_threshold) become 255, background becomes 0
+        mask = gray.point(lambda p: 255 if p < bg_threshold else 0, mode="1")
+        bbox = mask.getbbox()
+        if not bbox:
+            return img
+        top = max(0, bbox[1] - padding_top)
+        bottom = min(img.height, bbox[3] + padding_bottom)
+        if bottom <= top + 12:
+            return img
+        cropped = img.crop((0, top, img.width, bottom))
+        # Ensure clean white padding if content was flush with top/bottom edge
+        add_top = max(0, padding_top - (bbox[1] - top))
+        add_bottom = max(0, padding_bottom - (bottom - bbox[3]))
+        if add_top > 0 or add_bottom > 0:
+            padded = Image.new("RGB", (cropped.width, cropped.height + add_top + add_bottom), (255, 255, 255))
+            padded.paste(cropped, (0, add_top))
+            return padded
+        return cropped
+
+    @staticmethod
+    def stitch_blocks_clean(
+        blocks: List[Image.Image],
+        gap_px: int = 22,
+        skipped_between: Optional[List[bool]] = None,
+        outer_margin_px: int = 16
+    ) -> Image.Image:
+        """
+        Stitches 1 or more cropped PDF blocks vertically with clean pure-white padding
+        (20-24px), zero synthetic text banners, zero icons, and zero heavy boxes.
+        When skipped_between[i] is True (intermediate parts omitted between blocks[i] and blocks[i+1]),
+        draws a subtle 1px light-grey (#E5E7EB) dashed hairline centered in the gap.
+        """
+        valid_blocks = [b for b in blocks if b is not None and b.width > 4 and b.height > 4]
+        if not valid_blocks:
+            raise ValueError("No valid blocks provided to stitch_blocks_clean")
+
+        trimmed = [
+            PDFProcessor.trim_vertical_whitespace(b, padding_top=4, padding_bottom=4)
+            for b in valid_blocks
+        ]
+        if len(trimmed) == 1:
+            return PDFProcessor.trim_vertical_whitespace(
+                valid_blocks[0], padding_top=outer_margin_px, padding_bottom=outer_margin_px
+            )
+
+        content_w = max(b.width for b in trimmed)
+        total_h = (
+            outer_margin_px * 2
+            + sum(b.height for b in trimmed)
+            + gap_px * (len(trimmed) - 1)
+        )
+
+        stitched = Image.new("RGB", (content_w, total_h), color=(255, 255, 255))
+        draw = ImageDraw.Draw(stitched)
+
+        cur_y = outer_margin_px
+        for idx, blk in enumerate(trimmed):
+            paste_x = (content_w - blk.width) // 2
+            stitched.paste(blk, (paste_x, cur_y))
+            cur_y += blk.height
+
+            if idx < len(trimmed) - 1:
+                show_dashed = bool(
+                    skipped_between is not None
+                    and idx < len(skipped_between)
+                    and skipped_between[idx]
+                )
+                if show_dashed:
+                    line_y = cur_y + gap_px // 2
+                    inset = min(36, max(12, content_w // 25))
+                    dash_len = 8
+                    dash_gap = 6
+                    x = inset
+                    end_x = content_w - inset
+                    while x < end_x:
+                        x2 = min(x + dash_len, end_x)
+                        draw.line([(x, line_y), (x2, line_y)], fill=(229, 231, 235), width=1)
+                        x += dash_len + dash_gap
+                cur_y += gap_px
+
+        return stitched
+
+    @staticmethod
     def stitch_stem_and_question(
         stem_img: Image.Image,
         question_img: Image.Image,
-        stem_label: str = "QUESTION STEM / SHARED CONTEXT",
-        question_label: str = "SUB-QUESTION"
+        stem_label: str = "",
+        question_label: str = "",
+        show_divider: bool = False
     ) -> Image.Image:
         """
-        Stitches an introductory question stem above the sub-question.
-        Adds clean visual divider banners between them.
+        Stitches a stem image above a question image cleanly with pure white padding
+        (no synthetic header banners, no icons, no missing-glyph boxes).
+        Optionally draws a subtle 1px #E5E7EB dashed hairline when show_divider=True.
         """
-        # Calculate target width
-        content_w = max(stem_img.width, question_img.width)
-        margin = 24
-        target_w = content_w + margin * 2
-
-        banner_h = 36
-        divider_h = 20
-
-        total_h = (
-            margin
-            + banner_h
-            + stem_img.height
-            + divider_h
-            + banner_h
-            + question_img.height
-            + margin
+        return PDFProcessor.stitch_blocks_clean(
+            [stem_img, question_img],
+            gap_px=22,
+            skipped_between=[show_divider],
+            outer_margin_px=16
         )
-
-        # Background canvas - crisp white background matching paper
-        stitched = Image.new("RGB", (target_w, total_h), color=(255, 255, 255))
-        draw = ImageDraw.Draw(stitched)
-
-        current_y = margin
-
-        # 1. Stem Header Banner
-        draw.rectangle(
-            [margin, current_y, target_w - margin, current_y + banner_h],
-            fill=(241, 245, 249), # light slate-100
-            outline=(203, 213, 225), # slate-300
-            width=1
-        )
-        draw.text(
-            (margin + 12, current_y + 9),
-            f"▼ {stem_label}",
-            fill=(71, 85, 105) # slate-600
-        )
-        current_y += banner_h + 6
-
-        # 2. Paste Stem Image (centered horizontally)
-        stem_x = margin + (content_w - stem_img.width) // 2
-        stitched.paste(stem_img, (stem_x, current_y))
-        current_y += stem_img.height + divider_h
-
-        # 3. Sub-Question Header Banner
-        draw.rectangle(
-            [margin, current_y, target_w - margin, current_y + banner_h],
-            fill=(238, 242, 255), # indigo-50
-            outline=(199, 210, 254), # indigo-200
-            width=1
-        )
-        draw.text(
-            (margin + 12, current_y + 9),
-            f"▼ {question_label}",
-            fill=(67, 56, 202) # indigo-700
-        )
-        current_y += banner_h + 6
-
-        # 4. Paste Question Image (centered horizontally)
-        q_x = margin + (content_w - question_img.width) // 2
-        stitched.paste(question_img, (q_x, current_y))
-
-        return stitched
 
     def close(self):
         self.doc.close()

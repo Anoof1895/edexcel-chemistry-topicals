@@ -27,6 +27,14 @@ export const IMAGE_CDN_PREFIXES: string[] = (
   .map((p: string) => (p.startsWith('/') ? p : `/${p}`));
 
 /**
+ * Global cache-busting version tags for upgraded Chemistry & Physics crops
+ * so CDN/browsers do not serve stale images with old stem banners, borders, or divider rules.
+ * Applied only to /extracted/ and /crops_physics/ assets (Mathematics untouched).
+ */
+export const THEORY_IMAGE_VERSION = '20261129_theory_v2';
+export const MCQ_IMAGE_VERSION = '20261130_mcq_v3';
+
+/**
  * Explicit cache-busting version query parameter map for re-cropped or updated images.
  * Keyed by question ID, image filename, or relative image path.
  */
@@ -38,21 +46,33 @@ export const IMAGE_VERSIONS: Record<string, string> = {
 
 /**
  * Applies a cache-busting version query string (?v=...) if known in IMAGE_VERSIONS
- * and not already present on the URL.
+ * or when isTheoryChemOrPhysics / isMcqChemOrPhysics is true for /extracted/ or /crops_physics/ assets.
  */
-export function applyImageVersion(rawPath: string | null | undefined, keyOrId?: string): string {
+export function applyImageVersion(
+  rawPath: string | null | undefined,
+  keyOrId?: string,
+  isTheoryChemOrPhysics: boolean = false,
+  isMcqChemOrPhysics: boolean = false
+): string {
   if (!rawPath) return '';
   if (rawPath.includes('?v=') || rawPath.includes('&v=')) {
     return rawPath;
   }
+  const clean = rawPath.split('?')[0];
   let version: string | undefined;
   if (keyOrId && IMAGE_VERSIONS[keyOrId]) {
     version = IMAGE_VERSIONS[keyOrId];
   } else {
-    const clean = rawPath.split('?')[0];
     const filename = clean.substring(clean.lastIndexOf('/') + 1);
     const baseWithoutExt = filename.replace(/\.[^/.]+$/, '');
     version = IMAGE_VERSIONS[clean] || IMAGE_VERSIONS[filename] || IMAGE_VERSIONS[baseWithoutExt];
+  }
+  if (!version && (clean.startsWith('/extracted/') || clean.startsWith('/crops_physics/'))) {
+    if (isTheoryChemOrPhysics) {
+      version = THEORY_IMAGE_VERSION;
+    } else if (isMcqChemOrPhysics) {
+      version = MCQ_IMAGE_VERSION;
+    }
   }
   if (version) {
     const sep = rawPath.includes('?') ? '&' : '?';
@@ -151,10 +171,16 @@ export function resolveImageUrl(
 
   let rawPath: string = '';
   let questionId: string = '';
+  let isTheoryChemOrPhysics: boolean = false;
+  let isMcqChemOrPhysics: boolean = false;
 
   if (typeof pathOrQuestion === 'object') {
     const q = pathOrQuestion;
     questionId = q.id || '';
+    const qType = (q.questionType || q.question_type || '').toLowerCase();
+    const sec = (q.section || '').toUpperCase();
+    isTheoryChemOrPhysics = qType === 'theory' || sec === 'B' || sec === 'C';
+    isMcqChemOrPhysics = !isMarkScheme && (qType === 'mcq' || sec === 'A');
     if (isMarkScheme) {
       rawPath =
         q.markSchemeImagePath ||
@@ -188,7 +214,7 @@ export function resolveImageUrl(
     return '';
   }
 
-  const versionedPath = applyImageVersion(rawPath, questionId);
+  const versionedPath = applyImageVersion(rawPath, questionId, isTheoryChemOrPhysics, isMcqChemOrPhysics);
 
   if (versionedPath.startsWith('http://') || versionedPath.startsWith('https://')) {
     return versionedPath;
