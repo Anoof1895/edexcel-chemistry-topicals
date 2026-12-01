@@ -831,6 +831,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                       <img
                         src={resolveQuestionImageUrl(sub, activeSubject)}
                         alt={`Question ${sub.questionNumber}`}
+                        draggable={false}
                         className={`w-full h-auto block select-none ${
                           isDarkPaperActive ? 'exam-paper-dark-invert' : ''
                         }`}

@@ -1377,10 +1377,11 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                     ref={imgRef}
                     src={resolvedSrc}
                     alt={title}
+                    draggable={false}
                     crossOrigin="anonymous"
                     onLoad={handleImageLoad}
                     onError={handleImageError}
-                    className={`w-full max-w-full h-auto object-contain block select-none pointer-events-none ${
+                    className={`w-full max-w-full h-auto object-contain block select-none ${
                       isDarkPaperActive ? 'exam-paper-dark-invert' : 'bg-white'
                     } ${isImageLoading ? 'opacity-0' : 'opacity-100'}`}
                   />
@@ -1553,9 +1554,10 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                     ref={lightboxImgRef}
                     src={resolvedSrc}
                     alt={title}
+                    draggable={false}
                     crossOrigin="anonymous"
                     onLoad={handleLightboxImageLoad}
-                    className={`w-full max-w-full h-auto object-contain block select-none pointer-events-none ${
+                    className={`w-full max-w-full h-auto object-contain block select-none ${
                       isDarkPaperActive ? 'exam-paper-dark-invert' : 'bg-white'
                     }`}
                   />

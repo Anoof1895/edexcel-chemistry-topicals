@@ -43,7 +43,7 @@ import {
   getQuestionValidSubtopics,
   isPrimarySubtopicMatch,
 } from '../utils/questionClassification';
-import { sortQuestionsLatestFirst } from './QuestionList';
+import { sortQuestionsLatestFirst, formatPaperSeriesYear } from './QuestionList';
 import { ImageCanvas } from './ImageCanvas';
 import { resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from '../utils/imageUrl';
 import { useProgress } from '../context/ProgressContext';
@@ -1244,6 +1244,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               const qType = getQuestionType(q);
               const qSubject = getQuestionSubject(q);
               const qTheme = getCanonicalSubjectTheme(qSubject);
+              const qIsMath = qSubject === 'mathematics';
+              const paperInfo = formatPaperSeriesYear(q);
 
               return (
                 <div
@@ -1260,19 +1262,19 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass}`}>
+                    <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                      <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass} shrink-0`}>
                         Q{q.questionNumber}
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
+                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
                         {q.marks}m
                       </span>
-                      <span className="text-[10px] text-[var(--ink-muted)] font-mono">
+                      <span className="text-[10px] text-[var(--ink-muted)] font-mono truncate" title={q.unit}>
                         {q.unit}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       {/* Mobile/Tablet Preview Switch button */}
                       <button
                         type="button"
@@ -1323,11 +1325,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   <p className="text-[11px] text-[var(--ink-primary)] truncate font-medium">
                     {q.mainSubtopic || q.subtopic || q.topic}
                   </p>
-                  <p className="text-[10px] text-[var(--ink-muted)] mt-0.5 truncate tabular-nums">
-                    {q.series && q.year && q.series.includes(String(q.year))
-                      ? q.series
-                      : `${q.series || q.session} ${q.year}`}{' '}
-                    &middot; {qType === 'mcq' ? 'Section A' : 'Theory'}
+                  <p
+                    className="text-[10px] text-[var(--ink-muted)] mt-0.5 truncate tabular-nums"
+                    title={`${paperInfo}${!qIsMath ? ` · ${qType === 'mcq' ? 'MCQ' : 'Theory'}` : ''}`}
+                  >
+                    {paperInfo}
+                    {!qIsMath && <> &middot; {qType === 'mcq' ? 'MCQ' : 'Theory'}</>}
                   </p>
                 </div>
               );
@@ -1372,7 +1375,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         {/* Preview Header Bar */}
         <div className="h-12 px-3 sm:px-5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 gap-2 min-w-0">
           {activePreviewQuestion ? (
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-hidden">
               {/* Back to Pool Button on Mobile/Tablet (< 1024px) */}
               <button
                 type="button"
@@ -1408,16 +1411,23 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               <span className={`font-mono tabular-nums font-bold text-sm ${subjectTheme.textClass} shrink-0`}>
                 Q{activePreviewQuestion.questionNumber}
               </span>
-              <span className="text-[var(--border-strong)] hidden sm:inline">/</span>
-              <div className="flex items-center gap-2 text-xs min-w-0 overflow-hidden">
-                <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] font-mono tabular-nums font-semibold shrink-0">
-                  {activePreviewQuestion.marks}m
-                </span>
-                <span className="text-[var(--ink-secondary)] font-medium truncate hidden sm:inline">
-                  {activePreviewQuestion.unit} &middot;{' '}
-                  {activePreviewQuestion.mainSubtopic || activePreviewQuestion.subtopic || activePreviewQuestion.topic}
-                </span>
-              </div>
+              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] text-xs font-mono tabular-nums font-semibold shrink-0">
+                {activePreviewQuestion.marks}m
+              </span>
+              <span
+                className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-secondary)] font-medium tabular-nums shrink-0 whitespace-nowrap"
+                title={formatPaperSeriesYear(activePreviewQuestion)}
+              >
+                <Calendar className="w-3 h-3 text-[var(--ink-caption)] shrink-0" />
+                <span>{formatPaperSeriesYear(activePreviewQuestion)}</span>
+              </span>
+              <span
+                className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden md:inline min-w-0"
+                title={`${activePreviewQuestion.unit} · ${activePreviewQuestion.mainSubtopic || activePreviewQuestion.subtopic || activePreviewQuestion.topic}`}
+              >
+                {activePreviewQuestion.unit} &middot;{' '}
+                {activePreviewQuestion.mainSubtopic || activePreviewQuestion.subtopic || activePreviewQuestion.topic}
+              </span>
             </div>
           ) : (
             <span className="text-xs text-[var(--ink-muted)]">
@@ -1519,6 +1529,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     placeholderTitle="Question crop missing"
                     enableAnnotation={true}
                     questionId={activePreviewQuestion.id}
+                    paperCitation={`${formatPaperSeriesYear(activePreviewQuestion)} · Q${activePreviewQuestion.questionNumber}`}
                   />
                 </div>
               )}
@@ -1539,6 +1550,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     activeSubject={activeSubject}
                     placeholderTitle="Mark Scheme not indexed"
                     placeholderMessage="Official mark scheme slice not found for this item."
+                    paperCitation={`${formatPaperSeriesYear(activePreviewQuestion)} · Q${activePreviewQuestion.questionNumber}`}
                   />
                 </div>
               )}
@@ -2059,6 +2071,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               const isPreviewed = previewQuestionId === q.id;
               const qSubj = getQuestionSubject(q);
               const qTheme = getCanonicalSubjectTheme(qSubj);
+              const qType = getQuestionType(q);
+              const qIsMath = qSubj === 'mathematics';
+              const paperInfo = formatPaperSeriesYear(q);
               const isDragging = draggedIndex === idx;
               const isDropTarget =
                 dragOverIndex === idx && draggedIndex !== null && draggedIndex !== idx;
@@ -2093,7 +2108,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   } ${dropIndicatorClass}`}
                 >
                   {/* Left: Drag Handle + Index & Question Info */}
-                  <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
                     <span
                       title="Drag to reorder question"
                       className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-grab active:cursor-grabbing shrink-0 flex items-center"
@@ -2103,17 +2118,27 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     <span className="w-5 h-5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center font-mono tabular-nums font-semibold text-[11px] text-[var(--ink-secondary)] shrink-0">
                       {idx + 1}
                     </span>
-                    <div className="truncate min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass}`}>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass} shrink-0`}>
                           Q{q.questionNumber}
                         </span>
-                        <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
+                        <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
                           {q.marks}m
                         </span>
                       </div>
-                      <p className="text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
+                      <p
+                        className="text-[10.5px] text-[var(--ink-secondary)] truncate mt-0.5 font-medium"
+                        title={`${q.unit} · ${q.mainSubtopic || q.subtopic || q.topic}`}
+                      >
                         {q.unit} &middot; {q.mainSubtopic || q.subtopic || q.topic}
+                      </p>
+                      <p
+                        className="text-[10px] text-[var(--ink-muted)] truncate tabular-nums mt-0.5"
+                        title={`${paperInfo}${!qIsMath ? ` · ${qType === 'mcq' ? 'MCQ' : 'Theory'}` : ''}`}
+                      >
+                        {paperInfo}
+                        {!qIsMath && <> &middot; {qType === 'mcq' ? 'MCQ' : 'Theory'}</>}
                       </p>
                     </div>
                   </div>
