@@ -15,7 +15,7 @@ export type PaperLayout = 'chem-mcq' | 'chem-theory' | 'phys-mcq' | 'phys-theory
 
 export interface PrepReport {
   id: string;
-  kind: 'qp-total' | 'qp-renumber' | 'ms-renumber';
+  kind: 'qp-total' | 'qp-renumber' | 'qp-cont-erase' | 'ms-renumber';
   ok: boolean;
   note: string;
   bbox?: [number, number, number, number];
@@ -484,6 +484,49 @@ function defaultRootX(layout: PaperLayout, w: number): number {
 }
 
 /**
+ * Measures the baseline and cap-height of the body text on a single text-line band,
+ * using the median glyph bottom (immune to descenders and thin strokes).
+ * Returns null for tall non-text bands (e.g. framed boxes / diagrams) or sparse bands.
+ */
+function measureBodyLineMetrics(
+  p: Pix,
+  bodyStartX: number,
+  right: number,
+  band: Band
+): { baseline: number; capH: number } | null {
+  const span = right - bodyStartX;
+  if (span <= 0) return null;
+  if (band.y1 - band.y0 > 0.045 * p.w) return null;
+
+  const bgl = glyphs(p, bodyStartX, right, band.y0, band.y1, 150).filter(
+    (g) => g.y1 - g.y0 >= 6
+  );
+  if (bgl.length < 5) return null;
+
+  const bodyBaseline = median(bgl.map((g) => g.y1));
+  const sortedY0 = bgl.map((g) => g.y0).sort((a, b) => a - b);
+  const bodyTop = sortedY0[Math.floor(sortedY0.length * 0.1)];
+  return { baseline: bodyBaseline, capH: Math.max(1, bodyBaseline - bodyTop) };
+}
+
+/**
+ * Computes one uniform bold digit height for replacement question numbers,
+ * locked to native Edexcel print proportions and clamped tightly around nominal.
+ */
+function computeUniformDigitH(
+  pWidth: number,
+  layout: PaperLayout,
+  bodyCapH: number | null
+): number {
+  const nominal = pWidth * (layout === 'math' ? 0.0152 : 0.0155);
+  if (bodyCapH !== null && bodyCapH >= 0.012 * pWidth && bodyCapH <= 0.024 * pWidth) {
+    const fromBody = bodyCapH * (isSerifLayout(layout) ? 0.95 : 0.92);
+    return Math.round(Math.min(nominal * 1.08, Math.max(nominal * 0.92, fromBody)));
+  }
+  return Math.round(nominal);
+}
+
+/**
  * Returns a (possibly left-padded) canvas with the root question number replaced by k.
  */
 function renumberQp(
@@ -492,40 +535,42 @@ function renumberQp(
   layout: PaperLayout,
   k: number,
   reports: PrepReport[]
-): { canvas: HTMLCanvasElement; padLeft: number } {
+): { canvas: HTMLCanvasElement; padLeft: number; uniformH: number; firstBandY1: number } {
   const p = getPix(src);
   const id = q.id;
+  const fallbackH = computeUniformDigitH(src.width || 2172, layout, null);
   if (!p) {
     reports.push({ id, kind: 'qp-renumber', ok: false, note: 'no pixel access' });
-    return { canvas: src, padLeft: 0 };
+    return { canvas: src, padLeft: 0, uniformH: fallbackH, firstBandY1: 0 };
   }
   const { left, right } = contentRange(p);
   const bands = rowBands(p, left, right, 0, Math.min(p.h, Math.max(200, Math.floor(p.h * 0.5))), 150, 3)
     .filter((b) => b.y1 - b.y0 >= 8);
   if (bands.length === 0) {
     reports.push({ id, kind: 'qp-renumber', ok: false, note: 'no text band' });
-    return { canvas: src, padLeft: 0 };
+    return { canvas: src, padLeft: 0, uniformH: fallbackH, firstBandY1: 0 };
   }
   const band = bands[0];
   const zoneRight = left + Math.floor((right - left) * 0.3);
-  const { baseline, top } = bandBaseline(p, left, right, band, 150);
+  const { baseline } = bandBaseline(p, left, right, band, 150);
   const gl = glyphs(p, left, zoneRight, band.y0, band.y1, 150);
   const label = layout === 'math' ? `${k}.` : `${k}`;
   const family = fontFamilyFor(layout);
   const origRoot = getOriginalRoot(q);
 
-  // Assemble the root token from leading glyphs (preserving any leading QWC asterisk '*').
+  // Assemble the root token from leading glyphs (detecting any leading QWC asterisk '*').
   let token: { x0: number; x1: number; y0: number; y1: number } | null = null;
   let nextX = right;
   let reason = '';
   let hadStar = false;
   if (gl.length > 0 && origRoot) {
     let startIdx = 0;
+    const bandTop = Math.min(...gl.map((g) => g.y0));
     // Detect raised QWC asterisk '*' before root number (e.g. "*16")
     if (
       gl.length >= 2 &&
-      gl[0].y1 < top + 0.72 * (baseline - top) &&
-      gl[1].y1 >= baseline - 0.15 * (baseline - top) &&
+      gl[0].y1 < bandTop + 0.72 * (baseline - bandTop) &&
+      gl[1].y1 >= baseline - 0.15 * (baseline - bandTop) &&
       gl[0].x0 - left <= 0.08 * (right - left)
     ) {
       startIdx = 1;
@@ -540,7 +585,7 @@ function renumberQp(
       reason = 'first glyph descends below baseline (paren => subpart)';
     } else if (!nearLeft) {
       reason = 'first glyph not in left margin';
-    } else if (H < 0.45 * (baseline - top)) {
+    } else if (H < 0.45 * (baseline - bandTop)) {
       reason = 'first glyph too small for a root number';
     } else {
       let end = startIdx;
@@ -596,77 +641,286 @@ function renumberQp(
     reason = gl.length === 0 ? 'no glyphs in left zone' : 'no original root number';
   }
 
+  const textStartX = token
+    ? nextX
+    : gl.length > 0
+      ? gl[0].x0
+      : left + Math.floor(0.06 * (right - left));
+  const bodyMetrics = measureBodyLineMetrics(p, Math.max(left, textStartX), right, band);
+  const uniformH = computeUniformDigitH(p.w, layout, bodyMetrics?.capH ?? null);
+  const drawBaseline = bodyMetrics ? bodyMetrics.baseline : token ? token.y1 : baseline;
+
   const out = makeCanvas(p.w, p.h);
-  if (!out) return { canvas: src, padLeft: 0 };
+  if (!out) return { canvas: src, padLeft: 0, uniformH, firstBandY1: band.y1 };
   const { canvas, ctx } = out;
   ctx.drawImage(src, 0, 0);
 
-  if (token) {
-    const H = token.y1 - token.y0;
-    const bg = sampleBg(p, token.x0, token.y0, token.x1, token.y1);
-    const ink = sampleInk(p, token.x0, token.y0, token.x1, token.y1);
-    const fx0 = Math.max(left + (hadStar ? gl[0].x1 - left + 1 : 1), token.x0 - 3);
-    const fx1 = Math.min(nextX - 2, token.x1 + 3);
-    ctx.fillStyle = bg;
-    ctx.fillRect(fx0, token.y0 - 3, Math.max(1, fx1 - fx0), H + 6);
+  const minGap = Math.max(12, Math.round(0.45 * uniformH));
 
-    let size = fitFontSize(ctx, family, H);
+  if (token) {
+    // Mask the entire root cluster (including QWC '*' when present) cleanly.
+    const eraseX0 = Math.max(left + 1, (hadStar ? gl[0].x0 : token.x0) - 3);
+    const eraseY0 = Math.max(0, Math.min(token.y0, hadStar ? gl[0].y0 : token.y0) - 3);
+    const eraseX1 = Math.min(nextX - 2, token.x1 + 3);
+    const eraseY1 = Math.min(p.h, Math.max(token.y1, drawBaseline) + 3);
+    const bg = sampleBg(p, eraseX0 + 3, eraseY0 + 3, eraseX1 - 3, eraseY1 - 3);
+    const ink = sampleInk(p, token.x0, token.y0, token.x1, token.y1);
+    ctx.fillStyle = bg;
+    ctx.fillRect(eraseX0, eraseY0, Math.max(1, eraseX1 - eraseX0), Math.max(1, eraseY1 - eraseY0));
+
+    const drawLabel = hadStar ? `*${label}` : label;
+    const size = fitFontSize(ctx, family, uniformH);
     ctx.font = `bold ${size}px ${family}`;
     ctx.textBaseline = 'alphabetic';
-    let iw = inkWidth(ctx, label);
-    const avail = nextX - token.x0 - 0.35 * H;
-    if (iw.w > avail && avail > 0) {
-      size *= Math.max(0.6, avail / iw.w);
-      ctx.font = `bold ${size}px ${family}`;
-      iw = inkWidth(ctx, label);
+    const iw = inkWidth(ctx, drawLabel);
+
+    let drawX = hadStar ? gl[0].x0 : token.x0;
+    let padLeft = 0;
+    if (drawX + iw.w + minGap > nextX) {
+      const deficit = Math.ceil(drawX + iw.w + minGap - nextX);
+      const shift = Math.min(deficit, Math.max(0, drawX - (left + 2)));
+      drawX -= shift;
+      padLeft = Math.max(0, deficit - shift);
     }
+
+    if (padLeft > 0) {
+      const padded = makeCanvas(p.w + padLeft, p.h);
+      if (!padded) return { canvas, padLeft: 0, uniformH, firstBandY1: band.y1 };
+      padded.ctx.drawImage(canvas, padLeft, 0);
+      padded.ctx.font = `bold ${size}px ${family}`;
+      padded.ctx.textBaseline = 'alphabetic';
+      padded.ctx.fillStyle = ink;
+      padded.ctx.fillText(drawLabel, drawX + iw.left, drawBaseline);
+      reports.push({
+        id,
+        kind: 'qp-renumber',
+        ok: true,
+        note: `replaced root ${hadStar ? '*' : ''}${origRoot} -> ${drawLabel} (uniformH=${uniformH}, padLeft=${padLeft})`,
+        bbox: [drawX, drawBaseline - uniformH, iw.w, uniformH],
+      });
+      return { canvas: padded.canvas, padLeft, uniformH, firstBandY1: band.y1 };
+    }
+
     ctx.fillStyle = ink;
-    ctx.fillText(label, token.x0 + iw.left, token.y1);
+    ctx.fillText(drawLabel, drawX + iw.left, drawBaseline);
     reports.push({
       id,
       kind: 'qp-renumber',
       ok: true,
-      note: `replaced root ${hadStar ? '*' : ''}${origRoot} -> ${hadStar ? '*' : ''}${label}`,
-      bbox: [token.x0, token.y0, token.x1 - token.x0, H],
+      note: `replaced root ${hadStar ? '*' : ''}${origRoot} -> ${drawLabel} (uniformH=${uniformH})`,
+      bbox: [drawX, drawBaseline - uniformH, iw.w, uniformH],
     });
-    return { canvas, padLeft: 0 };
+    return { canvas, padLeft: 0, uniformH, firstBandY1: band.y1 };
   }
 
-  // Fallback: crop starts at a subpart like (a) - draw k in the left margin, leave everything intact.
-  const capH = Math.max(12, baseline - top);
-  const size = fitFontSize(ctx, family, capH * 0.95);
+  // Fallback: crop starts without a root number (e.g. indented body text or subpart "(a)")
+  // Draw k at the exact same uniform size and body-text baseline in the left margin.
+  const size = fitFontSize(ctx, family, uniformH);
   ctx.font = `bold ${size}px ${family}`;
   const iw = inkWidth(ctx, label);
-  const firstX = gl.length > 0 ? gl[0].x0 : left + 0.06 * (right - left);
+  const firstX = textStartX;
   let x = Math.max(left + 2, defaultRootX(layout, p.w));
   let padLeft = 0;
-  const gapNeeded = 0.5 * capH;
-  if (x + iw.w + gapNeeded > firstX) {
-    const deficit = Math.ceil(x + iw.w + gapNeeded - firstX);
+  if (x + iw.w + minGap > firstX) {
+    const deficit = Math.ceil(x + iw.w + minGap - firstX);
     const shift = Math.min(deficit, Math.max(0, x - (left + 2)));
     x -= shift;
     padLeft = Math.max(0, deficit - shift);
   }
   if (padLeft > 0) {
     const padded = makeCanvas(p.w + padLeft, p.h);
-    if (!padded) return { canvas, padLeft: 0 };
-    padded.ctx.drawImage(src, padLeft, 0);
+    if (!padded) return { canvas, padLeft: 0, uniformH, firstBandY1: band.y1 };
+    padded.ctx.drawImage(canvas, padLeft, 0);
     padded.ctx.font = `bold ${size}px ${family}`;
     padded.ctx.textBaseline = 'alphabetic';
     padded.ctx.fillStyle = '#231F20';
-    padded.ctx.fillText(label, x + iw.left, baseline);
-    reports.push({ id, kind: 'qp-renumber', ok: true, note: `no root number (${reason}); drew ${label} in padded margin`, bbox: [x, top, iw.w, baseline - top] });
-    return { canvas: padded.canvas, padLeft };
+    padded.ctx.fillText(label, x + iw.left, drawBaseline);
+    reports.push({
+      id,
+      kind: 'qp-renumber',
+      ok: true,
+      note: `no root number (${reason}); drew ${label} in padded margin (uniformH=${uniformH})`,
+      bbox: [x, drawBaseline - uniformH, iw.w, uniformH],
+    });
+    return { canvas: padded.canvas, padLeft, uniformH, firstBandY1: band.y1 };
   }
   ctx.fillStyle = '#231F20';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(label, x + iw.left, baseline);
-  reports.push({ id, kind: 'qp-renumber', ok: true, note: `no root number (${reason}); drew ${label} in left margin`, bbox: [x, top, iw.w, baseline - top] });
-  return { canvas, padLeft: 0 };
+  ctx.fillText(label, x + iw.left, drawBaseline);
+  reports.push({
+    id,
+    kind: 'qp-renumber',
+    ok: true,
+    note: `no root number (${reason}); drew ${label} in left margin (uniformH=${uniformH})`,
+    bbox: [x, drawBaseline - uniformH, iw.w, uniformH],
+  });
+  return { canvas, padLeft: 0, uniformH, firstBandY1: band.y1 };
 }
 
 /**
- * Full QP prep: strip baked totals/rules, crop, renumber. Returns a new canvas plus footer hints.
+ * Scans below the first text band for repeated mid-image continuation root numbers in the
+ * left margin beside an indented subpart label (e.g. "18 (c)", "20 (a)", "3 (b)") and
+ * whites out only the repeated root number while keeping the subpart label untouched.
+ */
+function eraseContinuationNumbers(
+  canvas: HTMLCanvasElement,
+  q: QuestionItem,
+  layout: PaperLayout,
+  firstBandY1: number,
+  uniformH: number,
+  padLeft: number,
+  reports: PrepReport[]
+): void {
+  const p = getPix(canvas);
+  const ctx = canvas.getContext('2d');
+  const origRoot = getOriginalRoot(q);
+  if (!p || !ctx || !origRoot || firstBandY1 <= 0) return;
+
+  const { left: rawLeft, right } = contentRange(p);
+  const left = Math.max(rawLeft, padLeft);
+  const W = right - left;
+  if (W <= 0) return;
+
+  const minBandH = Math.round(0.5 * uniformH);
+  const maxBandH = Math.round(2.4 * uniformH);
+  const bands = rowBands(p, left, right, firstBandY1 + 4, p.h, 150, 3).filter((b) => {
+    const bh = b.y1 - b.y0;
+    return bh >= minBandH && bh <= maxBandH;
+  });
+  if (bands.length === 0) return;
+
+  const ctxM = document.createElement('canvas').getContext('2d');
+  if (!ctxM) return;
+  const family = fontFamilyFor(layout);
+
+  for (const b of bands) {
+    const gl = glyphs(p, left, left + Math.floor(0.24 * W), b.y0, b.y1, 150);
+    if (gl.length < 2) continue;
+
+    const bodyMetrics = measureBodyLineMetrics(p, left + Math.floor(0.055 * W), right, b);
+    const lineBaseline = bodyMetrics
+      ? bodyMetrics.baseline
+      : bandBaseline(p, left, right, b, 150).baseline;
+
+    let startIdx = 0;
+    let hadStar = false;
+    if (
+      gl.length >= 3 &&
+      gl[0].y1 < b.y0 + 0.65 * (lineBaseline - b.y0) &&
+      gl[1].y1 >= lineBaseline - 0.15 * uniformH
+    ) {
+      startIdx = 1;
+      hadStar = true;
+    }
+
+    const g0 = gl[startIdx];
+    if (g0.x0 - left > 0.045 * W) continue;
+
+    const H = g0.y1 - g0.y0;
+    if (H < 0.72 * uniformH || H > 1.28 * uniformH) continue;
+    if (g0.y1 > lineBaseline + Math.max(2, 0.12 * H)) continue;
+
+    // Assemble candidate root digits (up to origRoot.length digits + optional single '.' or ':')
+    let end = startIdx;
+    let digits = 1;
+    for (let i = startIdx + 1; i < gl.length; i++) {
+      const prev = gl[end];
+      const g = gl[i];
+      const gap = g.x0 - prev.x1;
+      const gh = g.y1 - g.y0;
+      const gw = g.x1 - g.x0;
+      const digitLike = gh >= 0.78 * H && gh <= 1.22 * H && g.y1 <= lineBaseline + 0.12 * H;
+      const punct = gh <= 0.85 * H && gw <= 0.45 * H && gap <= 0.5 * H && g.y1 <= lineBaseline + 0.12 * H;
+      if (digits < origRoot.length && gap <= 0.5 * H && digitLike) {
+        end = i;
+        digits++;
+      } else if (punct) {
+        end = i;
+        break;
+      } else {
+        break;
+      }
+    }
+
+    const nextIdx = end + 1;
+    if (nextIdx >= gl.length) continue;
+
+    const slice = gl.slice(startIdx, end + 1);
+    const tok = {
+      x0: slice[0].x0,
+      x1: slice[slice.length - 1].x1,
+      y0: Math.min(...slice.map((g) => g.y0)),
+      y1: Math.max(...slice.map((g) => g.y1)),
+    };
+
+    // Column-gap gate: must have real margin separation before the subpart label
+    if (gl[nextIdx].x0 - tok.x1 < 0.45 * H) continue;
+
+    // Subpart-label gate: opening '(' + 1..4 letters + closing ')'
+    let pIdx = nextIdx;
+    if (
+      pIdx + 1 < gl.length &&
+      gl[pIdx].y1 < b.y0 + 0.65 * (lineBaseline - b.y0)
+    ) {
+      pIdx++;
+    }
+    const isParen = (g: Glyph) =>
+      g.y1 - g.y0 >= 1.05 * H && g.x1 - g.x0 <= 0.48 * H && g.y1 >= lineBaseline + 2;
+    if (pIdx >= gl.length || !isParen(gl[pIdx])) continue;
+
+    let closeIdx = -1;
+    const maxClose = Math.min(gl.length - 1, pIdx + 5);
+    for (let ci = pIdx + 2; ci <= maxClose; ci++) {
+      let tight = true;
+      for (let j = pIdx + 1; j <= ci; j++) {
+        if (gl[j].x0 - gl[j - 1].x1 > 0.45 * H) {
+          tight = false;
+          break;
+        }
+      }
+      if (!tight) break;
+      if (isParen(gl[ci])) {
+        closeIdx = ci;
+        break;
+      }
+    }
+    if (closeIdx < 0) continue;
+
+    // Original root width gate
+    const fs = fitFontSize(ctxM, family, H);
+    ctxM.font = `bold ${fs}px ${family}`;
+    const tw = tok.x1 - tok.x0;
+    let widthOk = false;
+    for (const cand of [origRoot, `${origRoot}.`, `${origRoot}:`]) {
+      const iw = inkWidth(ctxM, cand).w;
+      if (iw > 0 && tw >= 0.45 * iw && tw <= 1.55 * iw) {
+        widthOk = true;
+        break;
+      }
+    }
+    if (!widthOk) continue;
+
+    // Erase ONLY the repeated continuation number (never touching the subpart label)
+    const eraseX0 = Math.max(left, (hadStar ? gl[0].x0 : tok.x0) - 3);
+    const eraseX1 = Math.min(gl[nextIdx].x0 - 2, tok.x1 + 3);
+    const eraseY0 = Math.max(0, Math.min(tok.y0, hadStar ? gl[0].y0 : tok.y0) - 3);
+    const eraseY1 = Math.min(p.h, tok.y1 + 3);
+    ctx.fillStyle = sampleBg(p, eraseX0 + 3, eraseY0 + 3, eraseX1 - 3, eraseY1 - 3);
+    ctx.fillRect(eraseX0, eraseY0, Math.max(1, eraseX1 - eraseX0), Math.max(1, eraseY1 - eraseY0));
+
+    reports.push({
+      id: q.id,
+      kind: 'qp-cont-erase',
+      ok: true,
+      note: `erased continuation root ${origRoot} at y=${b.y0}`,
+      bbox: [eraseX0, eraseY0, eraseX1 - eraseX0, eraseY1 - eraseY0],
+    });
+  }
+}
+
+/**
+ * Full QP prep: strip baked totals/rules, crop, renumber, erase continuation root numbers.
+ * Returns a new canvas plus footer hints.
  */
 export function prepareQuestionCanvas(src: HTMLCanvasElement, q: QuestionItem, k: number): QpPrepResult {
   const reports: PrepReport[] = [];
@@ -691,12 +945,13 @@ export function prepareQuestionCanvas(src: HTMLCanvasElement, q: QuestionItem, k
     capHeightPx = strip.capHeightPx;
   }
 
-  const { canvas, padLeft } = renumberQp(work, q, layout, k, reports);
+  const { canvas, padLeft, uniformH, firstBandY1 } = renumberQp(work, q, layout, k, reports);
   if (rightXpx !== null) rightXpx += padLeft;
 
+  eraseContinuationNumbers(canvas, q, layout, firstBandY1, uniformH, padLeft, reports);
+
   if (capHeightPx === null) {
-    const rn = reports.find((r) => r.kind === 'qp-renumber' && r.ok && r.bbox);
-    if (rn?.bbox) capHeightPx = rn.bbox[3];
+    capHeightPx = uniformH;
   }
 
   pushDebug(reports);
