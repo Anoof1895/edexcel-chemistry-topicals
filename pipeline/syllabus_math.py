@@ -372,22 +372,81 @@ S1_DIAGRAM_KEYWORD_RE = re.compile(
 S1_UNKNOWN_MU_SIGMA_RE = re.compile(
     r"("
     r"value\s+of\s+μ\s+and\s+the\s+value\s+of\s+σ|"
-    r"calculate\s+the\s+mean\s+and\s+standard\s+deviation|"
-    r"find\s+two\s+equations\s+in\s+terms\s+of\s+μ\s+and\s+σ|"
-    r"show\s+that.*σ\s*=\s*\d+|"
-    r"changes\s+the\s+mean\s+to\s+m\b.*find\s+the\s+value\s+of\s+m|"
-    r"σ\s*=\s*k\b.*find\s+the\s+value\s+of\s+r\s+and\s+the\s+value\s+of\s+k"
+    r"(?:find|calculate|determine)\s+(?:the\s+)?(?:value\s+of\s+)?(?:the\s+)?(?:mean\s+and\s+(?:the\s+)?standard\s+deviation|standard\s+deviation\s+and\s+(?:the\s+)?mean)|"
+    r"(?:find|calculate|determine)\s+(?:the\s+)?value\s+of\s+[μσ]\b|"
+    r"(?:find|calculate|determine)\s+(?:the\s+)?(?:mean|standard\s+deviation|variance)\s+of\b|"
+    r"find\s+two\s+equations\s+in\s+terms\s+of\s+[μσ]|"
+    r"show\s+that[^\n]{0,80}(?:σ|standard\s+deviation)\s*=\s*[\d\.]+|"
+    r"changes\s+the\s+mean\s+to\s+\w+\b.*find\s+the\s+value\s+of|"
+    r"σ\s*=\s*k\b.*find\s+the\s+value\s+of\s+r\s+and\s+the\s+value\s+of\s+k|"
+    r"mean\s+[μm]\s+and\s+(?:standard\s+deviation|variance)\s+[σs]"
     r")",
     re.I | re.S,
 )
 
 S1_PRIMARY_UNKNOWN_MU_SIGMA_RE = re.compile(
     r"("
-    r"\(a\)\s*(?:find|calculate)[^\(]{0,60}value\s+of\s+μ\s+and\s+the\s+value\s+of\s+σ|"
+    r"\(a\)\s*(?:find|calculate)[^\(]{0,80}(?:value\s+of\s+μ\s+and\s+the\s+value\s+of\s+σ|mean\s+and\s+(?:the\s+)?standard\s+deviation)|"
     r"2\s*μ\s*=\s*3\s*σ"
     r")",
     re.I | re.S,
 )
+
+
+def isolate_math_question_text(raw_text: str, q_num: Any) -> str:
+    """
+    Isolates only the text belonging to question `q_num` when a compact/Variant A
+    page contained multiple questions in the same extracted text blob.
+    """
+    t = str(raw_text or "")
+    m_num = re.search(r"\d+", str(q_num or ""))
+    if not m_num:
+        return t.strip()
+    n = int(m_num.group(0))
+
+    totals = list(
+        re.finditer(r"\(Total\s+for\s+Question\s+(\d+)\s+is\s+\d+\s+marks?\)", t, re.I)
+    )
+    has_other_total = any(int(m.group(1)) != n for m in totals)
+    prev_total_re = re.compile(
+        rf"\(Total\s+for\s+Question\s+{n - 1}\s+is\s+\d+\s+marks?\)", re.I
+    )
+    own_total_re = re.compile(
+        rf"\(Total\s+for\s+Question\s+{n}\s+is\s+\d+\s+marks?\)", re.I
+    )
+
+    if not has_other_total and not prev_total_re.search(t):
+        return t.strip()
+
+    start = 0
+    last_prev_end = -1
+    for m in totals:
+        if int(m.group(1)) < n:
+            last_prev_end = m.end()
+    if last_prev_end != -1:
+        start = last_prev_end
+    else:
+        m_start = re.search(
+            rf"(?:^|\n)\s*(?:Leave\s+blank\s*)?{n}[\.:](?:\s|$|\t)", t, re.I | re.M
+        )
+        if m_start:
+            start = m_start.start()
+
+    end = len(t)
+    sub = t[start:]
+    m_own = own_total_re.search(sub)
+    if m_own:
+        end = start + m_own.end()
+    else:
+        m_next = re.search(
+            rf"(?:^|\n)\s*(?:Leave\s+blank\s*)?{n + 1}[\.:](?:\s|$|\t)",
+            sub[30:],
+            re.I | re.M,
+        )
+        if m_next:
+            end = start + 30 + m_next.start()
+
+    return t[start:end].strip()
 
 
 def is_math_subtopic_valid_for_unit(subtopic: str, unit_or_code: str) -> bool:
@@ -464,40 +523,26 @@ def enforce_math_subtopic_hierarchy(
 
     elif ucode == "WMA12":
         if main_subtopic == MATH_P2_ALGEBRA_DIV and valid_rels:
-            target_rels = [r for r in valid_rels if not r.startswith("P2 2.1")]
-            if target_rels:
-                promoted = target_rels[0]
-                valid_rels.remove(promoted)
-                valid_rels.insert(0, main_subtopic)
-                main_subtopic = promoted
-        elif main_subtopic == MATH_P2_EXP_LOGS_INTRO and MATH_P2_EXP_LOGS_EQNS in valid_rels:
-            valid_rels.remove(MATH_P2_EXP_LOGS_EQNS)
-            valid_rels.insert(0, main_subtopic)
-            main_subtopic = MATH_P2_EXP_LOGS_EQNS
-        elif main_subtopic == MATH_P2_TRIG_IDENTITIES and MATH_P2_TRIG_EQNS in valid_rels:
-            # Keep P2 6.1 as primary when the question explicitly asks to prove a trigonometric identity (≡)
-            if "≡" not in own_combined:
-                valid_rels.remove(MATH_P2_TRIG_EQNS)
-                valid_rels.insert(0, main_subtopic)
-                main_subtopic = MATH_P2_TRIG_EQNS
-        elif main_subtopic == MATH_P2_TRIG_EQNS and MATH_P2_TRIG_IDENTITIES in valid_rels:
-            if "≡" in own_combined:
-                valid_rels.remove(MATH_P2_TRIG_IDENTITIES)
-                valid_rels.insert(0, main_subtopic)
-                main_subtopic = MATH_P2_TRIG_IDENTITIES
+            # Keep P2 2.1 when Factor/Remainder theorem or algebraic division is the core task
+            has_factor_rem = bool(
+                re.search(r"\b(factor\s+theorem|remainder\s+theorem|algebraic\s+division|quotient\s+and\s+remainder)\b", own_combined, re.I)
+            )
+            if not has_factor_rem:
+                target_rels = [r for r in valid_rels if not r.startswith("P2 2.1")]
+                if target_rels:
+                    promoted = target_rels[0]
+                    valid_rels.remove(promoted)
+                    valid_rels.insert(0, main_subtopic)
+                    main_subtopic = promoted
 
     elif ucode == "WMA13":
         if main_subtopic == MATH_P3_ALGEBRA_DIV and valid_rels:
-            target_rels = [r for r in valid_rels if r.startswith(("P3 2.", "P3 3.3", "P3 4.", "P3 5.", "P3 6."))]
+            target_rels = [r for r in valid_rels if r.startswith(("P3 1.2", "P3 2.", "P3 3.3", "P3 4.", "P3 5.", "P3 6."))]
             if target_rels:
                 promoted = target_rels[0]
                 valid_rels.remove(promoted)
                 valid_rels.insert(0, main_subtopic)
                 main_subtopic = promoted
-        elif main_subtopic.startswith("P3 1.2") and MATH_P3_ALGEBRA_DIV in valid_rels:
-            valid_rels.remove(MATH_P3_ALGEBRA_DIV)
-            valid_rels.insert(0, main_subtopic)
-            main_subtopic = MATH_P3_ALGEBRA_DIV
         elif main_subtopic == MATH_P3_EXP_LN_INTRO and valid_rels:
             target_rels = [r for r in valid_rels if r.startswith(("P3 3.3", "P3 4.", "P3 5.", "P3 6."))]
             if target_rels:
@@ -549,22 +594,17 @@ def enforce_math_subtopic_hierarchy(
                     main_subtopic = MATH_S1_LOCATION_DISPERSION
 
         # 2. Disambiguate S1 6.1a vs S1 6.1b (Finding Unknown Mean μ / Standard Deviation σ)
+        # Only promote S1 6.1b when explicitly evidenced; never destructively strip S1 6.1b
+        # because PDF text extraction can omit Unicode μ/σ symbols.
         if main_subtopic in (MATH_S1_NORMAL_A, MATH_S1_NORMAL_B) and len(own_combined) >= 20:
-            has_unknown_mu_sigma = bool(S1_UNKNOWN_MU_SIGMA_RE.search(own_combined))
-            if has_unknown_mu_sigma:
-                if S1_PRIMARY_UNKNOWN_MU_SIGMA_RE.search(own_combined):
+            if S1_PRIMARY_UNKNOWN_MU_SIGMA_RE.search(own_combined):
+                if main_subtopic != MATH_S1_NORMAL_B:
                     main_subtopic = MATH_S1_NORMAL_B
                     if MATH_S1_NORMAL_A not in valid_rels:
                         valid_rels.insert(0, MATH_S1_NORMAL_A)
-                else:
-                    main_subtopic = MATH_S1_NORMAL_A
-                    if MATH_S1_NORMAL_B not in valid_rels:
-                        valid_rels.insert(0, MATH_S1_NORMAL_B)
-            else:
-                if MATH_S1_NORMAL_B in valid_rels:
-                    valid_rels.remove(MATH_S1_NORMAL_B)
-                if main_subtopic == MATH_S1_NORMAL_B:
-                    main_subtopic = MATH_S1_NORMAL_A
+            elif S1_UNKNOWN_MU_SIGMA_RE.search(own_combined):
+                if main_subtopic == MATH_S1_NORMAL_A and MATH_S1_NORMAL_B not in valid_rels:
+                    valid_rels.insert(0, MATH_S1_NORMAL_B)
 
     valid_rels = [r for r in valid_rels if r != main_subtopic][:1]
     main_topic = get_math_parent_topic_for_subtopic(main_subtopic)

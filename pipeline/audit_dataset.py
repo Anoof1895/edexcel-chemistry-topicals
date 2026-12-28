@@ -521,7 +521,27 @@ def audit_math_classification_quality(
                 "relatedSubtopics": rel_subs,
             })
 
-        # 2. Ambiguous prefix/subtopic collisions in WST01 (S1)
+        # 2. Check for shared-page text bleed (multiple '(Total for Question X)' markers in one question's text)
+        qnum_digits = re.search(r"\d+", qnum)
+        if qnum_digits and own_qp:
+            own_q_int = int(qnum_digits.group(0))
+            total_markers = [
+                int(m.group(1))
+                for m in re.finditer(r"\(Total\s+for\s+Question\s+(\d+)\s+is\s+\d+\s+marks?\)", own_qp, re.I)
+            ]
+            other_totals = [t for t in total_markers if t != own_q_int]
+            if other_totals:
+                prefix_collisions.append({
+                    "id": qid,
+                    "unit": q_unit,
+                    "questionNumber": qnum,
+                    "mainSubtopic": main_sub,
+                    "relatedSubtopics": rel_subs,
+                    "reason": f"Shared-page text bleed detected (contains Total for Question {other_totals})",
+                    "prompt": own_qp[:140],
+                })
+
+        # 2b. Ambiguous prefix/subtopic collisions in WST01 (S1)
         if ucode == "WST01":
             if main_sub == MATH_S1_HISTOGRAM_STEM_BOX and MATH_S1_LOCATION_DISPERSION in rel_subs:
                 if own_qp and not S1_DIAGRAM_KEYWORD_RE.search(own_qp):
@@ -555,16 +575,6 @@ def audit_math_classification_quality(
                         "mainSubtopic": main_sub,
                         "relatedSubtopics": rel_subs,
                         "reason": "S1 6.1a question solving for unknown mean/SD is missing S1 6.1b",
-                        "prompt": own_qp[:140],
-                    })
-                elif MATH_S1_NORMAL_B in subs and own_qp and not has_unknown_mu_sigma:
-                    prefix_collisions.append({
-                        "id": qid,
-                        "unit": q_unit,
-                        "questionNumber": qnum,
-                        "mainSubtopic": main_sub,
-                        "relatedSubtopics": rel_subs,
-                        "reason": "S1 6.1b (Finding Unknown Mean/SD) attached when mean and SD are already given",
                         "prompt": own_qp[:140],
                     })
 

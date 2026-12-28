@@ -40,7 +40,8 @@ from pipeline.syllabus_math import (
     get_math_parent_topic_for_subtopic,
     get_all_math_subtopics_for_unit,
     get_math_syllabus_for_unit,
-    get_math_unit_full_title
+    get_math_unit_full_title,
+    isolate_math_question_text,
 )
 from pipeline.batch_scanner_math import scan_math_papers_directory, compute_file_hash
 from pipeline.manifest import ManifestManager
@@ -353,12 +354,31 @@ def extract_math_paper(
         else:
             ms_found = ms_matcher.has_question(q_num)
 
-        # Extract text for this question
-        limit_p = max(p_idx + 1, next_p_idx) if next_p_idx is not None else cutoff_page
+        # Extract text strictly bounded to THIS question (prevents shared-page Variant A bleed)
         q_text_parts = []
-        for check_p in range(p_idx, limit_p):
-            page_obj = doc_qp[check_p]
-            p_txt = page_obj.get_text()
+        start_page_obj = doc_qp[p_idx]
+        sp_w, sp_h = start_page_obj.rect.width, start_page_obj.rect.height
+        clip_top = (prev_y1 + 1.0) if prev_y1 is not None else 35.0
+        if next_p_idx == p_idx and next_y0 is not None:
+            clip_bot = max(clip_top + 10.0, next_y0 - 4.0)
+        else:
+            clip_bot = sp_h - 35.0
+        start_clip = pymupdf.Rect(0.0, clip_top, sp_w, clip_bot)
+        page_texts = [start_page_obj.get_text("text", clip=start_clip)]
+
+        if next_p_idx is None or next_p_idx > p_idx:
+            limit_p = next_p_idx if next_p_idx is not None else cutoff_page
+            for check_p in range(p_idx + 1, limit_p):
+                page_texts.append(doc_qp[check_p].get_text("text"))
+            # Capture continuation tail if this question finishes on the upper part of next_p_idx
+            if next_p_idx is not None and next_y0 is not None and next_y0 > 80.0:
+                next_page_obj = doc_qp[next_p_idx]
+                tail_clip = pymupdf.Rect(0.0, 35.0, next_page_obj.rect.width, next_y0 - 4.0)
+                tail_txt = next_page_obj.get_text("text", clip=tail_clip)
+                if tail_txt.strip():
+                    page_texts.append(tail_txt)
+
+        for p_txt in page_texts:
             for line in p_txt.splitlines():
                 line_str = line.strip()
                 if "DO NOT WRITE" in line_str or "*P" in line_str or re.match(r"^\d{1,3}$", line_str):
@@ -366,7 +386,7 @@ def extract_math_paper(
                 if line_str.startswith("___"):
                     continue
                 q_text_parts.append(line_str)
-        full_text = "\n".join(q_text_parts).strip()
+        full_text = isolate_math_question_text("\n".join(q_text_parts).strip(), q_num)
 
         # Extract total marks for this question
         # 1. Look for explicit '(Total for Question {q_num} is X marks)' in doc_qp

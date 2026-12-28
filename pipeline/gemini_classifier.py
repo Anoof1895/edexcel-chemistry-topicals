@@ -73,6 +73,7 @@ from pipeline.syllabus_math import (
     enforce_math_subtopic_hierarchy,
     get_all_math_subtopics_for_unit,
     get_math_parent_topic_for_subtopic,
+    isolate_math_question_text,
 )
 from pipeline.syllabus_physics import (
     OFFICIAL_PHYSICS_SYLLABUS,
@@ -234,13 +235,30 @@ def get_page_normalized_blocks(
     return blocks
 
 
-def clean_extracted_text(raw: str, max_len: int = 550) -> str:
+def clean_extracted_text(
+    raw: str, max_len: int = 550, strip_boilerplate: bool = False
+) -> str:
     """Removes dotted answer lines, barcode strings, and excess whitespace."""
     if not raw:
         return ""
     s = re.sub(r"DO NOT WRITE IN THIS AREA", " ", raw, flags=re.I)
     s = re.sub(r"\*P\d+[A-Z0-9]+\*", " ", s)
     s = re.sub(r"[\.\_]{4,}", " ", s)
+    if strip_boilerplate:
+        s = re.sub(
+            r"In this question you must show (?:all stages of your working|detailed reasoning)\.",
+            " ",
+            s,
+            flags=re.I,
+        )
+        s = re.sub(
+            r"Solutions relying (?:entirely )?on calculator technology are not acceptable\.",
+            " ",
+            s,
+            flags=re.I,
+        )
+        s = re.sub(r"Question\s+\d+\s+continued", " ", s, flags=re.I)
+        s = re.sub(r"\b(?:Leave\s+blank|Turn\s+over)\b", " ", s, flags=re.I)
     s = re.sub(r"[\s\t\r\n\u2009\uf070\uf020]+", " ", s).strip()
     if len(s) > max_len:
         s = s[:max_len].rstrip() + "..."
@@ -463,37 +481,48 @@ class EdexcelPDFTextCache:
         return res
 
     def get_subpart_own_texts(self, q: Dict[str, Any]) -> Tuple[str, str]:
-        """Returns `(own_qp_prompt, own_ms_text)` for a specific question sub-part."""
+        """Returns `(own_qp_prompt, own_ms_text)` for a specific question or sub-part."""
         paper_id = q.get("paperId") or q.get("paper_id") or ""
         qnum = str(q.get("questionNumber") or q.get("question_number") or "").strip()
         parent_q = str(q.get("parentQuestion") or "").strip()
         cid = canonical_id(qnum)
         parent_cid = canonical_id(parent_q)
+        is_whole_q = not q.get("subPart")
+        max_q_len = 2400 if is_whole_q else 500
 
-        existing_txt = clean_extracted_text(str(q.get("text") or ""), max_len=450)
+        raw_existing = str(q.get("text") or "")
+        if is_whole_q and raw_existing:
+            raw_existing = isolate_math_question_text(raw_existing, qnum)
+        existing_txt = clean_extracted_text(
+            raw_existing, max_len=max_q_len, strip_boilerplate=is_whole_q
+        )
         pdata = self.get_paper_data(paper_id)
         qp_map = pdata["qp"]
         ms_map = pdata["ms"]
 
-        q_txt = clean_extracted_text(qp_map.get(cid, ""), max_len=420)
+        q_txt = clean_extracted_text(
+            qp_map.get(cid, ""), max_len=max_q_len, strip_boilerplate=is_whole_q
+        )
         if existing_txt and len(existing_txt) > len(q_txt):
             q_txt = existing_txt
-        elif not q_txt and not q.get("subPart") and parent_cid in qp_map:
-            q_txt = clean_extracted_text(qp_map[parent_cid], max_len=420)
+        elif not q_txt and is_whole_q and parent_cid in qp_map:
+            q_txt = clean_extracted_text(
+                qp_map[parent_cid], max_len=max_q_len, strip_boilerplate=True
+            )
 
         m_let = re.match(r"^(\d+[a-z])[ivx]+$", cid)
-        ms_txt = clean_extracted_text(ms_map.get(cid, ""), max_len=320)
+        ms_txt = clean_extracted_text(ms_map.get(cid, ""), max_len=360)
         if not ms_txt and m_let and m_let.group(1) in ms_map:
-            ms_txt = clean_extracted_text(ms_map[m_let.group(1)], max_len=260)
-        if not ms_txt and parent_cid in ms_map and not q.get("subPart"):
-            ms_txt = clean_extracted_text(ms_map[parent_cid], max_len=260)
+            ms_txt = clean_extracted_text(ms_map[m_let.group(1)], max_len=280)
+        if not ms_txt and parent_cid in ms_map and is_whole_q:
+            ms_txt = clean_extracted_text(ms_map[parent_cid], max_len=320)
 
         return q_txt, ms_txt
 
     def build_rich_context_for_question(self, q: Dict[str, Any]) -> str:
         """
         Builds a rich, compact text representation of a question combining:
-        - Existing `text` and `stemSummary` fields
+        - Existing `text` and `stemSummary` fields (strictly isolated per question for whole Math Qs)
         - Parent question stem + branch stem (chemical identity context ONLY)
         - Specific sub-part prompt from QP PDF and Mark Scheme answer from MS PDF
         """
@@ -502,11 +531,18 @@ class EdexcelPDFTextCache:
         parent_q = str(q.get("parentQuestion") or "").strip()
         cid = canonical_id(qnum)
         parent_cid = canonical_id(parent_q)
+        is_whole_q = not q.get("subPart")
+        max_q_len = 2400 if is_whole_q else 500
 
         parts: List[str] = []
 
         # 1. Existing text / stemSummary
-        existing_txt = clean_extracted_text(str(q.get("text") or ""), max_len=450)
+        raw_existing = str(q.get("text") or "")
+        if is_whole_q and raw_existing:
+            raw_existing = isolate_math_question_text(raw_existing, qnum)
+        existing_txt = clean_extracted_text(
+            raw_existing, max_len=max_q_len, strip_boilerplate=is_whole_q
+        )
         stem_sum = clean_extracted_text(str(q.get("stemSummary") or ""), max_len=200)
         if stem_sum and stem_sum.lower() not in (
             "none",
@@ -534,12 +570,16 @@ class EdexcelPDFTextCache:
                 if b_stem:
                     parts.append(f"Branch Setup (chemical context only): {b_stem}")
 
-        # 3. Direct Sub-part Question Text
-        q_txt = clean_extracted_text(qp_map.get(cid, ""), max_len=420)
+        # 3. Direct Sub-part / Whole Question Text (never truncate whole Math questions at 450 chars!)
+        q_txt = clean_extracted_text(
+            qp_map.get(cid, ""), max_len=max_q_len, strip_boilerplate=is_whole_q
+        )
         if existing_txt and len(existing_txt) > len(q_txt):
             q_txt = existing_txt
-        elif not q_txt and not q.get("subPart") and parent_cid in qp_map:
-            q_txt = clean_extracted_text(qp_map[parent_cid], max_len=420)
+        elif not q_txt and is_whole_q and parent_cid in qp_map:
+            q_txt = clean_extracted_text(
+                qp_map[parent_cid], max_len=max_q_len, strip_boilerplate=True
+            )
 
         if q_txt:
             parts.append(f"Sub-part Prompt to Classify: {q_txt}")
@@ -547,11 +587,11 @@ class EdexcelPDFTextCache:
             parts.append(f"Sub-part Prompt to Classify: {existing_txt}")
 
         # 4. Mark Scheme Answer / Guidance Text for THIS sub-part
-        ms_txt = clean_extracted_text(ms_map.get(cid, ""), max_len=320)
+        ms_txt = clean_extracted_text(ms_map.get(cid, ""), max_len=360)
         if not ms_txt and m_let and m_let.group(1) in ms_map:
-            ms_txt = clean_extracted_text(ms_map[m_let.group(1)], max_len=260)
-        if not ms_txt and parent_cid in ms_map and not q.get("subPart"):
-            ms_txt = clean_extracted_text(ms_map[parent_cid], max_len=260)
+            ms_txt = clean_extracted_text(ms_map[m_let.group(1)], max_len=280)
+        if not ms_txt and parent_cid in ms_map and is_whole_q:
+            ms_txt = clean_extracted_text(ms_map[parent_cid], max_len=320)
 
         ans_key = q.get("correctAnswer") or q.get("answer")
         if ans_key and not ms_txt:
@@ -1003,7 +1043,7 @@ class GeminiClassifierPool:
                         }
                         if "gemini-3-flash" in model or "gemini-2.5-flash" in model:
                             cfg_kwargs["thinking_config"] = types.ThinkingConfig(
-                                thinking_budget=0
+                                thinking_budget=1024
                             )
                         resp = client.models.generate_content(
                             model=model,
@@ -1089,10 +1129,11 @@ def classify_unit_batch(
         )
     elif subject == "mathematics":
         subject_advice = (
-            "5. PRIMARY vs. SECONDARY HIERARCHY & DISAMBIGUATION (MATHEMATICS):\n"
-            "   - Foundational algebraic or vector setup subtopics ('P1 1.1-1.2', 'P1 1.3-1.5', 'P1 1.6-1.9', 'P2 2.1', 'P2 5.1-5.2', 'P2 6.1', 'P3 1.1', 'P3 3.1-3.2', 'P4 2.1', 'P4 7.1-7.5', 'M1 1.1 & 2.1-2.2') must ONLY be mainSubtopic if the question is purely testing that foundational skill. When used as a step inside Calculus (Differentiation/Integration), Coordinate Geometry, Trigonometry, Binomial Expansion, Sequences & Series, Kinematics, or Dynamics, the specific target topic MUST be mainSubtopic.\n"
-            "   - In Statistics 1 (WST01), only assign 'S1 1.1 & 2.1' when histograms, stem & leaf diagrams, or box plots/outliers are tested; pure mean/variance/coding/interpolation questions belong to 'S1 2.2-2.4'.\n"
-            "   - In Statistics 1 (WST01) Normal Distribution, distinguish 'S1 6.1a' (finding probabilities given μ and σ) from 'S1 6.1b' (finding unknown mean μ and/or standard deviation σ using inverse normal z-values)."
+            "5. PRIMARY vs. SECONDARY HIERARCHY & MARK-WEIGHTED DISAMBIGUATION (MATHEMATICS):\n"
+            "   - Read the ENTIRE question from part (a) through the final part and weight by marks: mainSubtopic MUST reflect the highest-mark / core syllabus focus (e.g., 3m stationary point + 6m algebraic integration area => mainSubtopic 'P2 8.1-8.2', relatedSubtopics ['P2 7.1a']; 2m log setup + 5m trapezium rule => mainSubtopic 'P2 8.3', relatedSubtopics ['P2 5.3']).\n"
+            "   - Foundational algebraic or vector setup subtopics ('P1 1.1-1.2', 'P1 1.3-1.5', 'P1 1.6-1.9', 'P2 2.1', 'P2 5.1-5.2', 'P2 6.1', 'P3 1.1', 'P3 3.1-3.2', 'P4 2.1', 'P4 7.1-7.5', 'M1 1.1 & 2.1-2.2') must ONLY be mainSubtopic if the question is purely/primarily testing that skill. Never demote 'P3 1.2' (Functions) below 'P3 1.1'.\n"
+            "   - In P2 (WMA12), NEVER confuse increasing/decreasing curves ('P2 7.1a') with increasing/decreasing/periodic sequences ('P2 4.1 & 4.3'). Summing a periodic recurrence sequence belongs to 'P2 4.1 & 4.3', NOT 'P2 4.2' (Arithmetic Series).\n"
+            "   - In Statistics 1 (WST01), only assign 'S1 1.1 & 2.1' when histograms, stem & leaf diagrams, or box plots are central; pure mean/variance/coding/interpolation questions belong to 'S1 2.2-2.4'. Distinguish 'S1 6.1a' (known μ and σ) from 'S1 6.1b' (finding unknown μ and/or σ), and 'S1 5.1-5.2' (pdf/cdf) from 'S1 5.3-5.4' (E(X)/Var(X))."
         )
     else:
         subject_advice = (
@@ -1268,12 +1309,13 @@ def process_subject(
         flush=True,
     )
 
-    # Slice pending items into unit-homogeneous batches
+    # Slice pending items into unit-homogeneous batches (keep Math whole-question batches compact)
+    effective_batch_size = min(batch_size, 25) if subject == "mathematics" else batch_size
     all_batches: List[Tuple[str, List[Tuple[int, Dict[str, Any], str]]]] = []
     for ucode in sorted(pending_by_unit.keys()):
         items = pending_by_unit[ucode]
-        for i in range(0, len(items), batch_size):
-            all_batches.append((ucode, items[i : i + batch_size]))
+        for i in range(0, len(items), effective_batch_size):
+            all_batches.append((ucode, items[i : i + effective_batch_size]))
 
     total_batches = len(all_batches)
     classified_count = 0
