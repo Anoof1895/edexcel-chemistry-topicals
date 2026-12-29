@@ -11,20 +11,20 @@ import {
 } from './utils/questionClassification';
 import { QuestionList, sortQuestionsLatestFirst } from './components/QuestionList';
 import { CanvasErrorBoundary } from './components/CanvasErrorBoundary';
-import { AmbientBackground } from './components/AmbientBackground';
-import { DataBookletDrawer } from './components/DataBookletDrawer';
 import { AuthModal } from './components/AuthModal';
 import { CommandPalette } from './components/CommandPalette';
 import { useAuth } from './context/AuthContext';
 import { useProgress } from './context/ProgressContext';
 import { useTheme } from './context/ThemeContext';
-import { Loader2 } from 'lucide-react';
+import { SUBJECT_CATALOG_DEFAULTS } from './constants/subjectMetadata';
+import { Loader2, X } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
 
-// Route-level code-splitting for large views
+// Route-level & heavy drawer code-splitting
 const HomePage = React.lazy(() => import('./components/HomePage').then((m) => ({ default: m.HomePage })));
 const TestMakerPage = React.lazy(() => import('./components/TestMakerPage').then((m) => ({ default: m.TestMakerPage })));
 const SplitViewer = React.lazy(() => import('./components/SplitViewer').then((m) => ({ default: m.SplitViewer })));
+const DataBookletDrawer = React.lazy(() => import('./components/DataBookletDrawer').then((m) => ({ default: m.DataBookletDrawer })));
 
 const ViewLoadingFallback: React.FC = () => (
   <div className="flex-1 flex flex-col items-center justify-center p-12 text-[var(--ink-muted)] gap-3">
@@ -54,15 +54,20 @@ const getCanonicalBaseHash = (view: AppView): string => {
   }
 };
 
-// Normalize legacy hashes (e.g. #/topical?q=... or #/test-maker) to canonical #/<subject>/... via replaceState
+// Normalize legacy or unknown hashes (e.g. #/topical?q=..., #/does-not-exist) to canonical #/<subject>/... or #/ via replaceState
 const normalizeLegacyHash = (view: AppView): void => {
   try {
-    if (view === 'home') return;
     const fullHash = window.location.hash || '';
     const qIdx = fullHash.indexOf('?');
     const hashPath = qIdx >= 0 ? fullHash.slice(0, qIdx) : fullHash;
     const hashQuery = qIdx >= 0 ? fullHash.slice(qIdx + 1) : '';
     const canonicalBase = getCanonicalBaseHash(view);
+    if (view === 'home') {
+      if (fullHash && fullHash !== '#/' && fullHash !== '#') {
+        window.history.replaceState(null, '', '#/');
+      }
+      return;
+    }
     if (hashPath !== canonicalBase) {
       const nextHash = hashQuery ? `${canonicalBase}?${hashQuery}` : canonicalBase;
       window.history.replaceState(null, '', nextHash);
@@ -146,7 +151,12 @@ const parseHashRoute = (): {
       }
 
       const statusParam = params.get('status');
-      if (statusParam === 'unattempted' || statusParam === 'review' || statusParam === 'mastered') {
+      if (
+        statusParam === 'unattempted' ||
+        statusParam === 'incorrect' ||
+        statusParam === 'review' ||
+        statusParam === 'mastered'
+      ) {
         urlFilters.statusFilter = statusParam;
       }
 
@@ -257,8 +267,16 @@ export const App: React.FC = () => {
   const [loadingSubject, setLoadingSubject] = useState<Subject | null>(null);
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [isDataBookletOpen, setIsDataBookletOpen] = useState<boolean>(false);
+  const [hasOpenedDataBooklet, setHasOpenedDataBooklet] = useState<boolean>(false);
   const [isDataBookletExpanded, setIsDataBookletExpanded] = useState<boolean>(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [routeNotice, setRouteNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isDataBookletOpen && !hasOpenedDataBooklet) {
+      setHasOpenedDataBooklet(true);
+    }
+  }, [isDataBookletOpen, hasOpenedDataBooklet]);
 
   const initialRoute = useRef(parseHashRoute());
   const [currentView, setCurrentView] = useState<AppView>(initialRoute.current.view);
@@ -718,8 +736,12 @@ export const App: React.FC = () => {
         setSelectedQuestionId(null);
       }
     } else if (questions.length > 0) {
-      if (!selectedQuestionId || !questions.some((q) => q.id === selectedQuestionId)) {
+      if (!selectedQuestionId) {
         setSelectedQuestionId(questions[0].id);
+      } else if (!questions.some((q) => q.id === selectedQuestionId)) {
+        const missingId = selectedQuestionId;
+        setSelectedQuestionId(questions[0].id);
+        setRouteNotice(`Question "${missingId}" was not found — showing Q${questions[0].questionNumber} instead.`);
       }
     }
   }, [activeSubject, questions, selectedQuestionId]);
@@ -856,10 +878,25 @@ export const App: React.FC = () => {
     return criteriaFilteredQuestions.filter((q) => {
       if (filters.bookmarkedOnly && !bookmarks.has(q.id)) return false;
       const qStatus = questionStatuses[q.id] || 'unattempted';
-      if (filters.statusFilter !== 'all' && qStatus !== filters.statusFilter) return false;
+      if (filters.statusFilter !== 'all') {
+        if (filters.statusFilter === 'mastered') {
+          if (qStatus !== 'mastered' && qStatus !== 'correct') return false;
+        } else if (qStatus !== filters.statusFilter) {
+          return false;
+        }
+      }
       return true;
     });
   }, [criteriaFilteredQuestions, filters.bookmarkedOnly, filters.statusFilter, bookmarks, questionStatuses]);
+
+  const subjectBookmarksCount = useMemo(() => {
+    if (bookmarks.size === 0 || questions.length === 0) return 0;
+    let count = 0;
+    for (const q of questions) {
+      if (bookmarks.has(q.id)) count++;
+    }
+    return count;
+  }, [questions, bookmarks]);
 
   // Active question item
   const activeQuestion = useMemo(() => {
@@ -1107,8 +1144,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-screen w-screen min-h-screen overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] font-sans flex flex-col relative transition-colors">
-      <AmbientBackground />
-
       {/* Top Application Navbar */}
       <AppNavbar
         currentView={currentView}
@@ -1116,9 +1151,9 @@ export const App: React.FC = () => {
         cartCount={testCart.length}
         totalQuestions={questions.length}
         activeSubject={activeSubject}
-        chemCount={chemQuestions?.length ?? 5712}
-        physCount={physQuestions?.length ?? 4136}
-        mathCount={mathQuestions?.length ?? 1269}
+        chemCount={chemQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.chemistry.questions}
+        physCount={physQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.physics.questions}
+        mathCount={mathQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.mathematics.questions}
         onOpenDataBooklet={() => setIsDataBookletOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
@@ -1150,6 +1185,8 @@ export const App: React.FC = () => {
                 questions={chemQuestions || []}
                 physicsQuestions={physQuestions || []}
                 mathematicsQuestions={mathQuestions || []}
+                onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+                onOpenDataBooklet={() => setIsDataBookletOpen(true)}
               />
             </React.Suspense>
           )}
@@ -1158,6 +1195,9 @@ export const App: React.FC = () => {
             <div className={`flex-1 min-h-0 min-w-0 w-auto flex flex-col overflow-hidden relative z-10 transition-[margin] duration-200 ${
               isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
             }`}>
+              <h1 className="sr-only">
+                Edexcel IAL {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} Test Maker
+              </h1>
               <CanvasErrorBoundary onResetFilters={handleResetFilters}>
                 <React.Suspense fallback={<ViewLoadingFallback />}>
                   <TestMakerPage
@@ -1181,6 +1221,9 @@ export const App: React.FC = () => {
             <div className={`flex-1 min-h-0 min-w-0 w-auto flex flex-col overflow-visible relative z-20 transition-[margin] duration-200 ${
               isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
             }`}>
+              <h1 className="sr-only">
+                Edexcel IAL {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} Topical Explorer
+              </h1>
               {/* Top Filter & Search Bar */}
               <TopBar
                 key={activeSubject}
@@ -1203,6 +1246,7 @@ export const App: React.FC = () => {
                 <QuestionList
                   questions={filteredQuestions}
                   totalQuestionsCount={criteriaFilteredQuestions.length}
+                  subjectBookmarksCount={subjectBookmarksCount}
                   selectedQuestionId={activeQuestion?.id || null}
                   onSelectQuestion={(q) => setSelectedQuestionId(q.id)}
                   bookmarks={bookmarks}
@@ -1249,12 +1293,34 @@ export const App: React.FC = () => {
         </>
       )}
 
-      <DataBookletDrawer
-        isOpen={isDataBookletOpen}
-        onClose={() => setIsDataBookletOpen(false)}
-        activeSubject={activeSubject}
-        onExpandedChange={setIsDataBookletExpanded}
-      />
+      {(hasOpenedDataBooklet || isDataBookletOpen) && (
+        <React.Suspense fallback={null}>
+          <DataBookletDrawer
+            isOpen={isDataBookletOpen}
+            onClose={() => setIsDataBookletOpen(false)}
+            activeSubject={activeSubject}
+            onExpandedChange={setIsDataBookletExpanded}
+          />
+        </React.Suspense>
+      )}
+      {routeNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[75] flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs font-medium border border-[var(--border-strong)] max-w-md"
+          style={{ boxShadow: 'var(--shadow-popover)' }}
+        >
+          <span className="truncate">{routeNotice}</span>
+          <button
+            type="button"
+            onClick={() => setRouteNotice(null)}
+            aria-label="Dismiss notification"
+            className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}

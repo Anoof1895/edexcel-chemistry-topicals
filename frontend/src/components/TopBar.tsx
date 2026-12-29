@@ -11,6 +11,7 @@ import {
   CalendarRange,
   SlidersHorizontal,
   X,
+  Loader2,
 } from 'lucide-react';
 import { FilterState, ViewMode, QuestionItem, Subject, StatusFilter } from '../types';
 import { SubtopicMultiSelect } from './SubtopicMultiSelect';
@@ -43,6 +44,7 @@ const STATUS_OPTIONS: Array<{
 }> = [
   { value: 'all', label: 'All Questions', shortLabel: 'All Status', dotClass: 'bg-[var(--ink-caption)]' },
   { value: 'unattempted', label: 'Unattempted', shortLabel: 'Unattempted', dotClass: 'bg-slate-400 dark:bg-slate-500' },
+  { value: 'incorrect', label: 'Incorrect', shortLabel: 'Incorrect', dotClass: 'bg-rose-500 dark:bg-rose-400' },
   { value: 'review', label: 'Review Needed', shortLabel: 'Review', dotClass: 'bg-amber-500 dark:bg-amber-400' },
   { value: 'mastered', label: 'Mastered', shortLabel: 'Mastered', dotClass: 'bg-emerald-600 dark:bg-emerald-400' },
 ];
@@ -93,6 +95,19 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   // Debounced search input state
   const [searchInput, setSearchInput] = useState(filters.searchQuery);
+  const isSearchPending = searchInput !== filters.searchQuery;
+
+  useEffect(() => {
+    if (!isMobileDrawerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileDrawerOpen]);
 
   useEffect(() => {
     setSearchInput(filters.searchQuery);
@@ -300,18 +315,35 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* MOBILE & TABLET COMPACT BAR (< 1024px) */}
-        <div className="flex lg:hidden items-center gap-2 flex-1 justify-end">
-          <div className="relative w-32 sm:w-48">
+        <div className="flex lg:hidden items-center gap-2 flex-1 min-w-0 justify-between">
+          <div className="relative flex-1 min-w-0 max-w-md">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] pointer-events-none" />
             <input
               type="text"
-              placeholder="Search Q# or topic..."
+              placeholder="Search topic or Q#..."
+              aria-label="Search topic or question number"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-7 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
             />
+            {isSearchPending ? (
+              <Loader2 className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] animate-spin pointer-events-none" />
+            ) : searchInput ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  onFilterChange({ searchQuery: '' });
+                }}
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--ink-caption)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
           </div>
 
+          <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(true)}
@@ -340,17 +372,20 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
+              aria-label="Reset all filters"
               title="Reset All Filters"
               className="p-2 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}
+          </div>
 
           <div className="hidden sm:flex md:flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg border border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => onViewModeChange('question-only')}
+              aria-label="Question only view"
               title="Question Only"
               className={`p-1.5 rounded-md text-xs transition-colors ${
                 viewMode === 'question-only'
@@ -363,6 +398,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onViewModeChange('split')}
+              aria-label="Side-by-side split view"
               title="Side-by-Side Split"
               className={`p-1.5 rounded-md text-xs transition-colors ${
                 viewMode === 'split'
@@ -375,6 +411,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onViewModeChange('ms-only')}
+              aria-label="Mark scheme only view"
               title="Mark Scheme"
               className={`p-1.5 rounded-md text-xs transition-colors ${
                 viewMode === 'ms-only'
@@ -394,10 +431,26 @@ export const TopBar: React.FC<TopBarProps> = ({
             <input
               type="text"
               placeholder="Search topic or Q#..."
+              aria-label="Search topic or question number"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-2.5 py-1 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-7 py-1 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
             />
+            {isSearchPending ? (
+              <Loader2 className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] animate-spin pointer-events-none" />
+            ) : searchInput ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  onFilterChange({ searchQuery: '' });
+                }}
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-[var(--ink-caption)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            ) : null}
           </div>
 
           <FilterMultiSelect
@@ -633,6 +686,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
+              aria-label="Reset all filters"
               title="Reset All Filters"
               className="p-1.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
             >
@@ -689,13 +743,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </header>
 
-      {/* SLIDE-OVER FILTER DRAWER FOR TABLET & MOBILE (< 1024px) */}
-      {isMobileDrawerOpen && (
+      {/* SLIDE-OVER FILTER DRAWER FOR TABLET & MOBILE (< 1024px, portaled above AppNavbar) */}
+      {isMobileDrawerOpen && typeof document !== 'undefined' &&
+        createPortal(
         <div
-          className="fixed inset-0 z-[60] bg-slate-950/50 lg:hidden flex justify-end"
+          className="fixed inset-0 z-[70] bg-slate-950/50 lg:hidden flex justify-end"
           onClick={() => setIsMobileDrawerOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter Questions"
             className="w-full sm:w-[26rem] h-full bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col"
             style={{ boxShadow: 'var(--shadow-popover)' }}
             onClick={(e) => e.stopPropagation()}
@@ -728,6 +786,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsMobileDrawerOpen(false)}
+                  aria-label="Close filter drawer"
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -892,7 +951,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

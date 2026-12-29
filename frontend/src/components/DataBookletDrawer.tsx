@@ -187,6 +187,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
+                aria-label="Close Data Booklet drawer"
                 className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                 title="Close Drawer (Esc)"
               >
@@ -250,10 +251,10 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               type="text"
               placeholder={
                 subject === 'physics'
-                  ? 'Search constants, equations (e.g. g, Stokes, de Broglie, SHM)...'
+                  ? 'Search constants or equations (e.g. g, Stokes, SHM)...'
                   : subject === 'mathematics'
-                  ? 'Search formulae (e.g. binomial, quotient, suvat, normal, correlation)...'
-                  : 'Search constants, indicators, NMR shifts, electrode potentials...'
+                  ? 'Search formulae (e.g. binomial, suvat, normal)...'
+                  : 'Search constants, indicators, NMR shifts, redox...'
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -263,6 +264,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
+                aria-label="Clear formula search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
                 <X className="w-3.5 h-3.5" />

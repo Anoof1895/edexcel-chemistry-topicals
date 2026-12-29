@@ -951,7 +951,12 @@ export async function generateQuestionPaperPDF({
     }
   }
 
-  const filename = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_qp.pdf`;
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'custom_exam';
+  const filename = `${slug}_qp.pdf`;
   if (download) doc.save(filename);
   return doc.output('blob');
 }
@@ -1201,7 +1206,12 @@ export async function generateMarkSchemePDF({
     }
   }
 
-  const filename = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_ms.pdf`;
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'custom_exam';
+  const filename = `${slug}_ms.pdf`;
   if (download) doc.save(filename);
   return doc.output('blob');
 }

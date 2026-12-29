@@ -15,12 +15,15 @@ import {
 import { AppView, QuestionItem } from '../types';
 import { useProgress } from '../context/ProgressContext';
 import { CANONICAL_SUBJECT_THEMES } from '../utils/subjectTheme';
+import { SUBJECT_CATALOG_DEFAULTS } from '../constants/subjectMetadata';
 
 interface HomePageProps {
   onNavigate: (view: AppView) => void;
   questions: QuestionItem[];
   physicsQuestions?: QuestionItem[];
   mathematicsQuestions?: QuestionItem[];
+  onOpenCommandPalette?: () => void;
+  onOpenDataBooklet?: () => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -28,6 +31,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   questions,
   physicsQuestions = [],
   mathematicsQuestions = [],
+  onOpenCommandPalette,
+  onOpenDataBooklet,
 }) => {
   const { questionStatuses } = useProgress();
 
@@ -42,32 +47,36 @@ export const HomePage: React.FC<HomePageProps> = ({
     mathPapers,
     mathMarks,
   } = useMemo(() => {
-    const chemTot = questions.length || 5712;
+    const chemTot = questions.length || SUBJECT_CATALOG_DEFAULTS.chemistry.questions;
     const chemP =
       new Set(
         questions.map((q) => q.paperId || `${q.unitCode}_${q.year}_${q.session}`)
-      ).size || 140;
-    const chemM = questions.reduce((sum, q) => sum + (q.marks || 0), 0) || 10041;
+      ).size || SUBJECT_CATALOG_DEFAULTS.chemistry.papers;
+    const chemM =
+      questions.reduce((sum, q) => sum + (q.marks || 0), 0) ||
+      SUBJECT_CATALOG_DEFAULTS.chemistry.marks;
 
-    const physTot = physicsQuestions.length || 4136;
+    const physTot = physicsQuestions.length || SUBJECT_CATALOG_DEFAULTS.physics.questions;
     const physP =
       new Set(
         physicsQuestions.map(
           (q) => q.paperId || `${q.unitCode}_${q.year}_${q.session}`
         )
-      ).size || 140;
+      ).size || SUBJECT_CATALOG_DEFAULTS.physics.papers;
     const physM =
-      physicsQuestions.reduce((sum, q) => sum + (q.marks || 0), 0) || 10230;
+      physicsQuestions.reduce((sum, q) => sum + (q.marks || 0), 0) ||
+      SUBJECT_CATALOG_DEFAULTS.physics.marks;
 
-    const mathTot = mathematicsQuestions.length || 1269;
+    const mathTot = mathematicsQuestions.length || SUBJECT_CATALOG_DEFAULTS.mathematics.questions;
     const mathP =
       new Set(
         mathematicsQuestions.map(
           (q) => q.paperId || `${q.unitCode}_${q.year}_${q.session}`
         )
-      ).size || 142;
+      ).size || SUBJECT_CATALOG_DEFAULTS.mathematics.papers;
     const mathM =
-      mathematicsQuestions.reduce((sum, q) => sum + (q.marks || 0), 0) || 10650;
+      mathematicsQuestions.reduce((sum, q) => sum + (q.marks || 0), 0) ||
+      SUBJECT_CATALOG_DEFAULTS.mathematics.marks;
 
     return {
       chemTotal: chemTot,
@@ -125,16 +134,24 @@ export const HomePage: React.FC<HomePageProps> = ({
   const mathProgressPct = Math.min(100, (mathCompleted / mathTotal) * 100);
 
   const triggerCommandPalette = useCallback(() => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })
-    );
-  }, []);
+    if (onOpenCommandPalette) {
+      onOpenCommandPalette();
+    } else {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })
+      );
+    }
+  }, [onOpenCommandPalette]);
 
   const triggerDataBooklet = useCallback(() => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'd', bubbles: true })
-    );
-  }, []);
+    if (onOpenDataBooklet) {
+      onOpenDataBooklet();
+    } else {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'd', bubbles: true })
+      );
+    }
+  }, [onOpenDataBooklet]);
 
   const chemTheme = CANONICAL_SUBJECT_THEMES.chemistry;
   const physTheme = CANONICAL_SUBJECT_THEMES.physics;
@@ -204,7 +221,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   ];
 
   return (
-    <div className="relative flex-1 overflow-y-auto bg-[var(--bg-paper)] text-[var(--ink-primary)] min-h-0 select-none transition-colors">
+    <main className="relative flex-1 overflow-y-auto bg-[var(--bg-paper)] text-[var(--ink-primary)] min-h-0 select-none transition-colors">
       {/* Editorial Masthead Band */}
       <section className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
@@ -222,12 +239,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             <button
               type="button"
               onClick={triggerCommandPalette}
-              className="w-full lg:w-[340px] shrink-0 cursor-pointer rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors"
+              className="w-full lg:w-[390px] shrink-0 cursor-pointer rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors"
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <Search className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
                 <span className="text-xs sm:text-[13px] text-[var(--ink-muted)] truncate">
-                  Jump to unit, subtopic, or paper (WCH11, WMA14)...
+                  Jump to unit, subtopic, or paper (WCH11)...
                 </span>
               </span>
               <kbd className="kbd-keycap shrink-0">Ctrl K</kbd>
@@ -316,7 +333,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {subjectCards.map((card) => {
               const Icon = card.Icon;
               return (
@@ -441,7 +458,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-3">
@@ -579,7 +596,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </footer>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -143,6 +143,7 @@ export const MathReference: React.FC<MathReferenceProps> = ({
             <button
               type="button"
               onClick={() => onCopy(item.latex, item.id)}
+              aria-label={`Copy LaTeX for ${item.title}`}
               className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#7E22CE] dark:hover:text-[#C084FC] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
               title="Copy LaTeX formula"
             >
@@ -159,7 +160,7 @@ export const MathReference: React.FC<MathReferenceProps> = ({
           </div>
 
           {item.description && (
-            <div className="text-[10.5px] text-[var(--ink-muted)] italic">
+            <div className="text-[11px] text-[var(--ink-secondary)] italic">
               {item.description.includes('\\') ? (
                 <MathFormula latex={item.description} className="text-[11px]" />
               ) : (
@@ -195,7 +196,7 @@ export const MathReference: React.FC<MathReferenceProps> = ({
             {item.title}
           </div>
           {item.description && (
-            <div className="text-[10.5px] text-[var(--ink-muted)] italic">
+            <div className="text-[11px] text-[var(--ink-secondary)] italic">
               {item.description.includes('\\') ? (
                 <MathFormula latex={item.description} className="text-[11px]" />
               ) : (

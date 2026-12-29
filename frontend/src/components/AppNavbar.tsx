@@ -26,6 +26,7 @@ import {
   getCanonicalSubjectTheme,
   getStudyHubUrl,
 } from '../utils/subjectTheme';
+import { SUBJECT_CATALOG_DEFAULTS } from '../constants/subjectMetadata';
 
 interface AppNavbarProps {
   currentView: AppView;
@@ -44,11 +45,11 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
   currentView,
   onNavigate,
   cartCount = 0,
-  totalQuestions = 5712,
+  totalQuestions = SUBJECT_CATALOG_DEFAULTS.chemistry.questions,
   activeSubject = 'chemistry',
-  chemCount = 5712,
-  physCount = 4136,
-  mathCount = 1269,
+  chemCount = SUBJECT_CATALOG_DEFAULTS.chemistry.questions,
+  physCount = SUBJECT_CATALOG_DEFAULTS.physics.questions,
+  mathCount = SUBJECT_CATALOG_DEFAULTS.mathematics.questions,
   onOpenDataBooklet,
   onOpenCommandPalette,
 }) => {
@@ -58,6 +59,19 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
   const userMenuRef = useRef<HTMLDivElement>(null);
   const mobileUserMenuRef = useRef<HTMLDivElement>(null);
   const subjectMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close mobile nav sheet on Escape
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   // Close subject switcher on click outside
   useEffect(() => {
@@ -596,7 +610,10 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
           ) : (
             <button
               type="button"
-              onClick={openAuthModal}
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                openAuthModal();
+              }}
               aria-label="Sign In"
               title="Sign In"
               className="w-8 h-8 sm:w-9 sm:h-9 p-0 shrink-0 flex items-center justify-center rounded-lg bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] transition-colors"
@@ -639,6 +656,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile Navigation Menu"
             className="bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] p-4 space-y-2.5"
             style={{ boxShadow: 'var(--shadow-popover)' }}
             onClick={(e) => e.stopPropagation()}
@@ -682,6 +702,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                     setIsMobileMenuOpen(false);
                     signOut();
                   }}
+                  aria-label="Sign Out"
                   className="p-2 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                   title="Sign Out"
                 >

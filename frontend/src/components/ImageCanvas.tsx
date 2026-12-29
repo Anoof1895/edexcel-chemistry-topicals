@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ZoomIn,
   ZoomOut,
@@ -23,6 +24,7 @@ import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
 const MAX_CACHE_ENTRIES = 8;
 const MAX_UNDO_SNAPSHOTS = 3;
 const inMemoryDrawingCache = new Map<string, HTMLCanvasElement>();
+const inMemoryUndoCache = new Map<string, ImageData[]>();
 
 function touchAndEnforceLRU<K, V>(map: Map<K, V>, key: K, value: V, limit: number = MAX_CACHE_ENTRIES) {
   if (map.has(key)) {
@@ -319,6 +321,10 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     const previousSnapshot = strokeHistoryRef.current.pop();
     if (!previousSnapshot) return;
 
+    const cacheKey = questionId || src;
+    if (cacheKey) {
+      touchAndEnforceLRU(inMemoryUndoCache, cacheKey, [...strokeHistoryRef.current]);
+    }
     setCanUndo(strokeHistoryRef.current.length > 0);
 
     const activeCanvas = isLightboxOpen ? lightboxCanvasRef.current : canvasRef.current;
@@ -329,7 +335,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
         syncDrawingCanvases(activeCanvas);
       }
     }
-  }, [isLightboxOpen, syncDrawingCanvases]);
+  }, [isLightboxOpen, syncDrawingCanvases, questionId, src]);
 
   const commitEditingText = useCallback(() => {
     const current = editingItemRef.current;
@@ -522,13 +528,13 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     if (cacheKey) {
       inMemoryDrawingCache.delete(cacheKey);
       inMemoryTextCache.delete(cacheKey);
+      inMemoryUndoCache.delete(cacheKey);
     }
   };
 
   useEffect(() => {
+    const cacheKey = questionId || src;
     if (prevQuestionIdRef.current && prevQuestionIdRef.current !== questionId) {
-      strokeHistoryRef.current = [];
-      setCanUndo(false);
       if (canvasRef.current) {
         const ctx = canvasRef.current.getContext('2d');
         if (ctx) {
@@ -545,9 +551,20 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
       editingItemRef.current = null;
     }
     prevQuestionIdRef.current = questionId;
+
+    // Restore per-question undo stack if cached
+    if (cacheKey && inMemoryUndoCache.has(cacheKey)) {
+      const savedUndo = [...(inMemoryUndoCache.get(cacheKey) || [])];
+      touchAndEnforceLRU(inMemoryUndoCache, cacheKey, savedUndo);
+      strokeHistoryRef.current = savedUndo;
+      setCanUndo(savedUndo.length > 0);
+    } else {
+      strokeHistoryRef.current = [];
+      setCanUndo(false);
+    }
+
     syncCanvasDimensionsRef.current();
 
-    const cacheKey = questionId || src;
     if (cacheKey && inMemoryTextCache.has(cacheKey)) {
       const savedNotes = inMemoryTextCache.get(cacheKey) || [];
       touchAndEnforceLRU(inMemoryTextCache, cacheKey, savedNotes);
@@ -570,8 +587,6 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     setUseFallback(false);
     setRetryCount(0);
     setZoom(1);
-    strokeHistoryRef.current = [];
-    setCanUndo(false);
     if (containerRef.current) {
       containerRef.current.scrollTo({ top: 0, left: 0 });
     }
@@ -583,52 +598,19 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
       return;
     }
 
-    let cancelled = false;
     setHasError(false);
-
-    const probe = new Image();
-    probe.crossOrigin = 'anonymous';
-    probe.onload = () => {
-      if (cancelled) return;
-      setHasError(false);
-      setIsImageLoading(false);
-      requestAnimationFrame(() => {
-        if (!cancelled) {
-          syncCanvasDimensionsRef.current();
-        }
-      });
-    };
-    probe.onerror = () => {
-      if (cancelled) return;
-      if (!useFallback && fallbackSrc && fallbackSrc !== primarySrc) {
-        setUseFallback(true);
-        return;
-      }
-      setIsImageLoading(false);
-      setHasError(true);
-    };
-    probe.src = resolvedSrc;
-
     const domImg = imgRef.current;
     if (
-      (probe.complete && probe.naturalWidth > 0) ||
-      (domImg &&
-        domImg.complete &&
-        domImg.naturalWidth > 0 &&
-        domImg.getAttribute('src') === resolvedSrc)
+      domImg &&
+      domImg.complete &&
+      domImg.naturalWidth > 0 &&
+      domImg.getAttribute('src') === resolvedSrc
     ) {
-      setHasError(false);
       setIsImageLoading(false);
       syncCanvasDimensionsRef.current();
     } else {
       setIsImageLoading(true);
     }
-
-    return () => {
-      cancelled = true;
-      probe.onload = null;
-      probe.onerror = null;
-    };
   }, [resolvedSrc]);
 
   useEffect(() => {
@@ -751,6 +733,10 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
         strokeHistoryRef.current.push(snapshot);
         if (strokeHistoryRef.current.length > MAX_UNDO_SNAPSHOTS) {
           strokeHistoryRef.current.shift();
+        }
+        const cacheKey = questionId || src;
+        if (cacheKey) {
+          touchAndEnforceLRU(inMemoryUndoCache, cacheKey, [...strokeHistoryRef.current]);
         }
         setCanUndo(true);
       }
@@ -1197,8 +1183,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full w-full min-h-[300px] bg-[var(--bg-inset)] overflow-hidden transition-colors">
       {/* Canvas Header */}
-      <div className="min-h-[40px] px-2 sm:px-2.5 py-1 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-1.5 shrink-0 select-none">
-        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+      <div className="min-h-[40px] px-2 sm:px-2.5 py-1 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-nowrap items-center justify-between gap-1.5 shrink-0 select-none overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <span className="text-xs font-semibold text-[var(--ink-primary)] whitespace-nowrap shrink-0">
             {title}
           </span>
@@ -1221,6 +1207,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                   type="button"
                   onClick={toggleAnnotating}
                   aria-pressed={isAnnotating}
+                  aria-label={isAnnotating ? 'Turn off annotation overlay' : 'Annotate image'}
                   title={isAnnotating ? 'Turn off annotation overlay' : 'Draw / annotate on question'}
                   className={`flex items-center gap-1 px-1.5 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
                     isAnnotating
@@ -1241,6 +1228,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                   type="button"
                   onClick={toggleDarkPaper}
                   aria-pressed={darkPaper}
+                  aria-label={darkPaper ? 'Turn off Dark Paper scan inversion' : 'Turn on Dark Paper scan inversion'}
                   title={
                     darkPaper
                       ? 'Dark Paper ON (click for white exam sheet)'
@@ -1253,7 +1241,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                   }`}
                 >
                   <Contrast className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Dark Paper</span>
+                  <span className="hidden 2xl:inline">Dark Paper</span>
                 </button>
                 <div className="w-px h-3.5 bg-[var(--border-hairline)]" />
               </>
@@ -1262,6 +1250,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={handleZoomOut}
+              aria-label="Zoom out"
               title="Zoom out"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
@@ -1273,6 +1262,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={handleZoomIn}
+              aria-label="Zoom in"
               title="Zoom in"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
@@ -1282,6 +1272,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={handleResetZoom}
+              aria-label="Reset zoom to 100%"
               title="Reset Zoom"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
@@ -1291,6 +1282,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={openLightbox}
+              aria-label="Open full-screen lightbox"
               title="Full-screen Lightbox (inspect intricate mechanisms & graphs)"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] transition-colors"
               style={{ color: 'var(--subject-accent)' }}
@@ -1415,13 +1407,14 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
         )}
       </div>
 
-      {/* Full-Screen Lightbox Modal */}
-      {isLightboxOpen && src && !hasError && (
+      {/* Full-Screen Lightbox Modal (portaled to document.body above AppNavbar) */}
+      {isLightboxOpen && src && !hasError && typeof document !== 'undefined' &&
+        createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label={title ? `${title} Lightbox` : 'Image Lightbox'}
-          className="fixed inset-0 z-[70] bg-slate-950/80 flex flex-col"
+          className="fixed inset-0 z-[80] bg-slate-950/80 flex flex-col"
           onClick={closeLightbox}
         >
           {/* Lightbox Header */}
@@ -1485,6 +1478,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                 <button
                   type="button"
                   onClick={() => setLightboxZoom((prev) => Math.max(prev - 0.25, 0.5))}
+                  aria-label="Zoom out in lightbox"
                   title="Zoom Out"
                   className="p-1.5 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
                 >
@@ -1496,6 +1490,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                 <button
                   type="button"
                   onClick={() => setLightboxZoom((prev) => Math.min(prev + 0.25, 3.5))}
+                  aria-label="Zoom in in lightbox"
                   title="Zoom In"
                   className="p-1.5 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
                 >
@@ -1504,6 +1499,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                 <button
                   type="button"
                   onClick={() => setLightboxZoom(1)}
+                  aria-label="Reset lightbox zoom to 100%"
                   title="Reset 100%"
                   className="p-1.5 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
@@ -1514,6 +1510,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
               <button
                 type="button"
                 onClick={closeLightbox}
+                aria-label="Close lightbox"
                 className="w-9 h-9 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
                 title="Close lightbox (Esc)"
               >
@@ -1585,7 +1582,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

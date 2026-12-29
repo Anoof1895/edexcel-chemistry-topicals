@@ -21,6 +21,7 @@ import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
 interface QuestionListProps {
   questions: QuestionItem[];
   totalQuestionsCount?: number;
+  subjectBookmarksCount?: number;
   selectedQuestionId: string | null;
   onSelectQuestion: (question: QuestionItem) => void;
   bookmarks: Set<string>;
@@ -163,6 +164,7 @@ function getPaginationItems(current: number, total: number): (number | '...')[] 
 export const QuestionList: React.FC<QuestionListProps> = ({
   questions,
   totalQuestionsCount,
+  subjectBookmarksCount,
   selectedQuestionId,
   onSelectQuestion,
   bookmarks,
@@ -252,9 +254,12 @@ export const QuestionList: React.FC<QuestionListProps> = ({
 
       {/* Question List Sidebar / Slide-Over Drawer */}
       <aside
+        role={isDrawerOpen ? 'dialog' : undefined}
+        aria-modal={isDrawerOpen ? 'true' : undefined}
+        aria-label="Question Navigator"
         className={`
           border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col shrink-0 select-none overflow-hidden transition-transform duration-200
-          fixed inset-y-0 left-0 z-40 w-80 max-w-[88vw] lg:shadow-none
+          fixed inset-y-0 left-0 z-[70] w-80 max-w-[88vw] lg:shadow-none
           lg:static lg:w-80 lg:z-auto lg:translate-x-0
           ${isDrawerOpen ? 'translate-x-0 flex' : '-translate-x-full lg:translate-x-0 hidden lg:flex'}
         `}
@@ -275,6 +280,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
           <button
             type="button"
             onClick={onCloseDrawer}
+            aria-label="Close question navigator"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
             title="Close"
           >
@@ -316,12 +322,12 @@ export const QuestionList: React.FC<QuestionListProps> = ({
           >
             <Bookmark
               className={`w-3.5 h-3.5 shrink-0 ${
-                bookmarks.size > 0 ? 'fill-amber-500 text-amber-500' : ''
+                (subjectBookmarksCount ?? bookmarks.size) > 0 ? 'fill-amber-500 text-amber-500' : ''
               }`}
             />
             <span>Bookmarked</span>
             <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)]">
-              {bookmarks.size}
+              {subjectBookmarksCount ?? bookmarks.size}
             </span>
           </button>
         </div>
@@ -380,11 +386,22 @@ export const QuestionList: React.FC<QuestionListProps> = ({
               return (
                 <div
                   key={q.id}
+                  role="button"
+                  tabIndex={0}
                   data-question-id={q.id}
                   onClick={() => {
                     onSelectQuestion(q);
                     if (onCloseDrawer) {
                       onCloseDrawer();
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectQuestion(q);
+                      if (onCloseDrawer) {
+                        onCloseDrawer();
+                      }
                     }
                   }}
                   className={`group relative min-w-0 overflow-hidden rounded-lg py-2.5 px-3 cursor-pointer transition-colors border-y border-r border-l-[3px] ${
@@ -442,6 +459,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                           e.stopPropagation();
                           onToggleBookmark(q.id);
                         }}
+                        aria-label={isBookmarked ? `Remove bookmark for Q${q.questionNumber}` : `Bookmark Q${q.questionNumber}`}
                         title={isBookmarked ? 'Remove bookmark [B]' : 'Bookmark question [B]'}
                         className={`p-1 rounded hover:bg-[var(--bg-inset)] transition-colors ${
                           isBookmarked
@@ -563,6 +581,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                 type="button"
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage <= 1}
+                aria-label="Previous page"
                 className={`w-7 h-7 flex items-center justify-center rounded-md text-xs font-semibold transition-colors ${
                   currentPage <= 1
                     ? 'text-[var(--ink-caption)] cursor-not-allowed opacity-40'
@@ -606,6 +625,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                 type="button"
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage >= totalPages}
+                aria-label="Next page"
                 className={`w-7 h-7 flex items-center justify-center rounded-md text-xs font-semibold transition-colors ${
                   currentPage >= totalPages
                     ? 'text-[var(--ink-caption)] cursor-not-allowed opacity-40'

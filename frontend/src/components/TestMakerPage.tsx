@@ -279,15 +279,38 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   // Marks filter: 'all' | '1m' | '2-3m' | '4-5m' | '6m+' (Science) or 'all' | '1-4m' | '5-7m' | '8-10m' | '11m+' (Math)
   const [marksFilter, setMarksFilter] = useState<string>('all');
 
-  // Smart Auto-Generate Mock Exam State
-  const [targetMarks, setTargetMarks] = useState<number>(isMath ? 75 : 80);
+  // Smart Auto-Generate Mock Exam State (persisted per subject in localStorage)
+  const targetMarksStorageKey = `${activeSubject}_test_target_marks`;
+  const [targetMarks, setTargetMarks] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(targetMarksStorageKey);
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 5 && parsed <= 200) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return isMath ? 75 : 80;
+  });
   const [isCustomTargetOpen, setIsCustomTargetOpen] = useState<boolean>(false);
-  const [customTargetInput, setCustomTargetInput] = useState<string>(String(isMath ? 75 : 80));
+  const [customTargetInput, setCustomTargetInput] = useState<string>(() => String(targetMarks));
   const [generateMode, setGenerateMode] = useState<SmartGenerateMode>('balanced');
   const [examStructure, setExamStructure] = useState<ExamStructure>(isMath ? 'theory_only' : 'authentic');
   const [isSmartGenerateOpen, setIsSmartGenerateOpen] = useState<boolean>(false);
   const [lastGeneratedInfo, setLastGeneratedInfo] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(filters.searchQuery);
+  const prevSubjectRef = useRef<Subject>(activeSubject);
+  const prevSelectedUnitsRef = useRef<string[]>(filters.selectedUnits);
+
+  // Persist targetMarks per subject
+  useEffect(() => {
+    try {
+      localStorage.setItem(targetMarksStorageKey, String(targetMarks));
+    } catch {
+      // ignore storage errors
+    }
+  }, [targetMarks, targetMarksStorageKey]);
 
   // Keep custom target input synchronized whenever targetMarks changes programmatically
   useEffect(() => {
@@ -301,8 +324,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     return getPresetsForSubject(activeSubject);
   }, [activeSubject]);
 
-  // Clean cross-subject state reset when switching subjects inside Test Maker
+  // Clean cross-subject state reset ONLY when switching subjects inside Test Maker
   useEffect(() => {
+    if (prevSubjectRef.current === activeSubject) return;
+    prevSubjectRef.current = activeSubject;
+
     setFilters({
       selectedUnits: [],
       selectedSubtopics: [],
@@ -318,7 +344,18 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     setCurrentPage(1);
     setLastGeneratedInfo(null);
     setSelectedPresetId(null);
-    setTargetMarks(activeSubject === 'mathematics' ? 75 : 80);
+
+    let restoredTarget = activeSubject === 'mathematics' ? 75 : 80;
+    try {
+      const saved = localStorage.getItem(`${activeSubject}_test_target_marks`);
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 5 && parsed <= 200) restoredTarget = parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setTargetMarks(restoredTarget);
     setIsCustomTargetOpen(false);
     setExamStructure(activeSubject === 'mathematics' ? 'theory_only' : 'authentic');
     setPreviewQuestionId(questions[0]?.id || null);
@@ -335,8 +372,15 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     }
   }, [activeSubject]);
 
-  // Dynamic unit-aware preset and exam structure switching
+  // Dynamic unit-aware preset and exam structure switching (only when user changes selectedUnits)
   useEffect(() => {
+    const prevUnits = prevSelectedUnitsRef.current;
+    const unitsChanged =
+      prevUnits.length !== filters.selectedUnits.length ||
+      prevUnits.some((u, i) => u !== filters.selectedUnits[i]);
+    prevSelectedUnitsRef.current = filters.selectedUnits;
+    if (!unitsChanged) return;
+
     if (isMath) {
       setTargetMarks(75);
       setExamStructure('theory_only');
@@ -952,7 +996,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       });
     } catch (err) {
       console.error(err);
-      alert('Failed to generate Question Paper PDF. Check console for details.');
+      showGeneratorWarning('Failed to generate Question Paper PDF. Please try again.');
     } finally {
       setIsExportingQP(false);
       setExportStatus('');
@@ -981,7 +1025,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       });
     } catch (err) {
       console.error(err);
-      alert('Failed to generate Mark Scheme PDF. Check console for details.');
+      showGeneratorWarning('Failed to generate Mark Scheme PDF. Please try again.');
     } finally {
       setIsExportingMS(false);
       setExportStatus('');
@@ -1150,79 +1194,111 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
           {/* Row 4: Dedicated Question Type & Marks Filter Rows */}
           <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
-            {/* Line A: Question Type Segmented Switch & Reset */}
-            <div className="flex items-center justify-between gap-2">
-              {!isMath && (
+            {/* Line A: Question Type Segmented Switch & Reset (Non-Math) */}
+            {!isMath && (
+              <div className="flex items-center justify-between gap-2">
                 <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs font-medium flex-1">
-                  {(['all', 'mcq', 'theory'] as const).map((t) => (
+                  {(
+                    [
+                      { value: 'all', label: 'All' },
+                      { value: 'mcq', label: 'MCQ' },
+                      { value: 'theory', label: 'Theory' },
+                    ] as const
+                  ).map((t) => (
                     <button
-                      key={t}
+                      key={t.value}
                       type="button"
                       onClick={() => {
-                        setFilters((prev) => ({ ...prev, questionType: t }));
+                        setFilters((prev) => ({ ...prev, questionType: t.value }));
                         setCurrentPage(1);
                       }}
-                      className={`py-1 rounded capitalize text-center text-xs transition-colors ${
-                        filters.questionType === t
+                      className={`py-1 rounded text-center text-xs transition-colors ${
+                        filters.questionType === t.value
                           ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
                           : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                       }`}
                     >
-                      {t}
+                      {t.label}
                     </button>
                   ))}
                 </div>
-              )}
 
-              {/* Reset Filters */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  setFilters({
-                    selectedUnits: [],
-                    selectedSubtopics: [],
-                    selectedYears: [],
-                    selectedSeries: [],
-                    searchQuery: '',
-                    statusFilter: 'all',
-                    questionType: 'all',
-                    bookmarkedOnly: false,
-                  });
-                  setMarksFilter('all');
-                  setCurrentPage(1);
-                }}
-                title="Reset Search Filters"
-                className={`p-1.5 rounded-md hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0 ${
-                  isMath ? 'ml-auto' : ''
-                }`}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Line B: Marks Filter Pills Evenly Spaced */}
-            <div className="grid grid-cols-5 gap-1 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
-              {(isMath
-                ? (['all', '1-4m', '5-7m', '8-10m', '11m+'] as const)
-                : (['all', '1m', '2-3m', '4-5m', '6m+'] as const)
-              ).map((m) => (
+                {/* Reset Filters */}
                 <button
-                  key={m}
                   type="button"
                   onClick={() => {
-                    setMarksFilter(m);
+                    setSearchInput('');
+                    setFilters({
+                      selectedUnits: [],
+                      selectedSubtopics: [],
+                      selectedYears: [],
+                      selectedSeries: [],
+                      searchQuery: '',
+                      statusFilter: 'all',
+                      questionType: 'all',
+                      bookmarkedOnly: false,
+                    });
+                    setMarksFilter('all');
                     setCurrentPage(1);
                   }}
-                  className={`py-1 rounded text-center text-xs font-medium transition-colors font-mono tabular-nums ${
-                    marksFilter === m
-                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                  }`}
+                  aria-label="Reset search filters"
+                  title="Reset Search Filters"
+                  className="p-1.5 rounded-md hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
                 >
-                  {m === 'all' ? 'All m' : m}
+                  <RotateCcw className="w-3.5 h-3.5" />
                 </button>
-              ))}
+              </div>
+            )}
+
+            {/* Line B: Marks Filter Pills Evenly Spaced (with inline Reset for Mathematics) */}
+            <div className="flex items-center gap-1.5">
+              <div className="flex-1 grid grid-cols-5 gap-1 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
+                {(isMath
+                  ? (['all', '1-4m', '5-7m', '8-10m', '11m+'] as const)
+                  : (['all', '1m', '2-3m', '4-5m', '6m+'] as const)
+                ).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setMarksFilter(m);
+                      setCurrentPage(1);
+                    }}
+                    className={`py-1 rounded text-center text-xs font-medium transition-colors font-mono tabular-nums ${
+                      marksFilter === m
+                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    {m === 'all' ? 'All m' : m}
+                  </button>
+                ))}
+              </div>
+              {isMath && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setFilters({
+                      selectedUnits: [],
+                      selectedSubtopics: [],
+                      selectedYears: [],
+                      selectedSeries: [],
+                      searchQuery: '',
+                      statusFilter: 'all',
+                      questionType: 'all',
+                      bookmarkedOnly: false,
+                    });
+                    setMarksFilter('all');
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Reset search filters"
+                  title="Reset Search Filters"
+                  className="p-1.5 rounded-md hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -1250,8 +1326,16 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               return (
                 <div
                   key={q.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     setPreviewQuestionId(q.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPreviewQuestionId(q.id);
+                    }
                   }}
                   className={`min-w-0 overflow-hidden p-3 rounded-lg cursor-pointer transition-colors border-y border-r border-l-[3px] ${
                     isSelected
@@ -1342,8 +1426,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         {totalPages > 1 && (
           <div className="h-10 px-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 text-xs text-[var(--ink-muted)]">
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage <= 1}
+              aria-label="Previous pool page"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] disabled:opacity-30 disabled:pointer-events-none"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -1352,8 +1438,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               Page {currentPage} of {totalPages}
             </span>
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage >= totalPages}
+              aria-label="Next pool page"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] disabled:opacity-30 disabled:pointer-events-none"
             >
               <ChevronRight className="w-4 h-4" />
@@ -1373,16 +1461,16 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         `}
       >
         {/* Preview Header Bar */}
-        <div className="h-12 px-3 sm:px-5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 gap-2 min-w-0">
+        <div className="min-h-12 px-3 sm:px-5 py-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-wrap sm:flex-nowrap items-center justify-between shrink-0 gap-2 min-w-0">
           {activePreviewQuestion ? (
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden">
               {/* Back to Pool Button on Mobile/Tablet (< 1024px) */}
               <button
                 type="button"
                 onClick={() => setMobileTab('pool')}
-                className={`lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-semibold ${subjectTheme.textClass} shrink-0`}
+                className={`lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs font-semibold whitespace-nowrap ${subjectTheme.textClass} shrink-0`}
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 shrink-0" />
                 <span>Pool</span>
               </button>
 
@@ -1392,7 +1480,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   type="button"
                   onClick={goToPrevQuestion}
                   disabled={filteredPool.length <= 1}
-                  title="Previous question (←, ↑, J)"
+                  aria-label="Previous question"
+                  title="Previous question (←, ↑, K)"
                   className="w-7 h-7 flex items-center justify-center rounded-md border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -1401,7 +1490,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   type="button"
                   onClick={goToNextQuestion}
                   disabled={filteredPool.length <= 1}
-                  title="Next question (→, ↓, K)"
+                  aria-label="Next question"
+                  title="Next question (→, ↓, J)"
                   className="w-7 h-7 flex items-center justify-center rounded-md border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1422,7 +1512,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 <span>{formatPaperSeriesYear(activePreviewQuestion)}</span>
               </span>
               <span
-                className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden md:inline min-w-0"
+                className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden xl:inline min-w-0"
                 title={`${activePreviewQuestion.unit} · ${activePreviewQuestion.mainSubtopic || activePreviewQuestion.subtopic || activePreviewQuestion.topic}`}
               >
                 {activePreviewQuestion.unit} &middot;{' '}
@@ -1436,7 +1526,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           )}
 
           {/* Preview Controls & Add/Remove Action */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
             {/* View Mode Toggle: Question / Split / MS */}
             <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)] text-xs">
               <button
@@ -1620,8 +1710,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   <button
                     type="button"
                     onClick={handleShuffleCart}
+                    aria-label="Shuffle questions order"
                     title="Shuffle questions order"
-                    className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
+                    className="p-1.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
                   >
                     <Shuffle className="w-3.5 h-3.5" />
                   </button>
@@ -1644,6 +1735,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     setMobileTab('preview');
                   }
                 }}
+                aria-label="Close exam cart"
                 className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] xl:hidden transition-colors"
                 title="Close Exam Cart"
               >
@@ -1740,8 +1832,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   >
                     <span className="font-mono tabular-nums block leading-tight">{pill.label}</span>
                     <span
-                      className={`text-[8.5px] font-normal block truncate leading-tight ${
-                        isSelected ? 'opacity-80' : 'text-[var(--ink-muted)]'
+                      className={`text-[9.5px] font-medium block truncate leading-tight ${
+                        isSelected ? 'opacity-90' : 'text-[var(--ink-secondary)]'
                       }`}
                     >
                       {pill.desc}
@@ -2152,6 +2244,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       type="button"
                       disabled={isFirst}
                       onClick={() => handleMoveUp(idx)}
+                      aria-label="Move question up"
                       title="Move Question Up"
                       className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
                     >
@@ -2161,6 +2254,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       type="button"
                       disabled={isLast}
                       onClick={() => handleMoveDown(idx)}
+                      aria-label="Move question down"
                       title="Move Question Down"
                       className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
                     >
@@ -2169,6 +2263,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveFromCartWithUndo(q.id)}
+                      aria-label="Remove question from cart"
                       title="Remove from Cart"
                       className="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[var(--ink-muted)] hover:text-rose-600 dark:hover:text-rose-300 transition-colors ml-0.5"
                     >

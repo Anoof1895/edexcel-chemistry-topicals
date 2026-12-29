@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Play,
@@ -48,6 +49,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
   const [isExamSubmitted, setIsExamSubmitted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState<boolean>(false);
+  const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
 
   // Live Countdown Timer State
   const initialSeconds = Math.max(60, durationMinutes * 60);
@@ -70,6 +72,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       setIsExamSubmitted(false);
       setShowMarkSchemeInPractice(false);
       setShowSubmitConfirm(false);
+      setShowExitConfirm(false);
       setLocalAnswers({ ...userAnswers });
     }
   }, [isOpen, durationMinutes]);
@@ -116,19 +119,21 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
           setShowSubmitConfirm(false);
           return;
         }
-        if (
-          window.confirm(
-            'Are you sure you want to exit your mock exam? Your progress will be lost.'
-          )
-        ) {
+        if (showExitConfirm) {
+          setShowExitConfirm(false);
+          return;
+        }
+        if (isExamSubmitted) {
           onClose();
+        } else {
+          setShowExitConfirm(true);
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, showSubmitConfirm, onClose]);
+  }, [isOpen, showSubmitConfirm, showExitConfirm, isExamSubmitted, onClose]);
 
   if (!isOpen || questions.length === 0) return null;
 
@@ -227,19 +232,19 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
     return 'U (Ungraded)';
   };
 
-  return (
+  const modalContent = (
     <div
       ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label="Mock Exam Room"
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none overflow-hidden"
+      className="fixed inset-0 z-[80] flex flex-col bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none overflow-hidden"
     >
       {/* Top Examination HUD Header */}
-      <header className="h-14 px-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 gap-3 z-20">
+      <header className="min-h-14 px-2.5 sm:px-4 py-1.5 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap sm:flex-nowrap items-center justify-between shrink-0 gap-2 sm:gap-3 z-20">
         {/* Left: Title & Edexcel IAL Badge */}
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1 sm:flex-initial">
+          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] shrink-0">
             <span
               className="w-2 h-2 rounded-full"
               style={{ backgroundColor: 'var(--subject-accent)' }}
@@ -249,19 +254,19 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
             </span>
           </div>
 
-          <h2 className="font-editorial text-sm sm:text-base font-semibold text-[var(--ink-primary)] truncate max-w-xs md:max-w-md">
+          <h2 className="font-editorial text-sm sm:text-base font-semibold text-[var(--ink-primary)] truncate min-w-0 max-w-[180px] sm:max-w-xs md:max-w-md">
             {title}
           </h2>
 
           {activeQuestion.unit && (
-            <span className={`hidden sm:inline-flex text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${subjectTheme.badgeClass}`}>
+            <span className={`hidden sm:inline-flex text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded border shrink-0 ${subjectTheme.badgeClass}`}>
               {activeQuestion.unitCode || activeQuestion.unit}
             </span>
           )}
         </div>
 
         {/* Center: Live Timer & Mode Segmented Control */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {!isExamSubmitted && (
             <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)] text-xs">
               <button
@@ -296,20 +301,21 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
 
           {/* Countdown Clock Display */}
           <div
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md border font-mono tabular-nums text-sm font-bold ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md border font-mono tabular-nums text-xs sm:text-sm font-bold ${
               isTimeCritical
                 ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700/60 text-rose-700 dark:text-rose-300'
                 : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--ink-primary)]'
             }`}
           >
-            <Clock className={`w-4 h-4 ${isTimeCritical ? 'text-rose-600 dark:text-rose-400' : subjectTheme.textClass}`} />
+            <Clock className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isTimeCritical ? 'text-rose-600 dark:text-rose-400' : subjectTheme.textClass}`} />
             <span>{formatTime(secondsRemaining)}</span>
             {!isExamSubmitted && (
               <button
                 type="button"
                 onClick={() => setIsTimerRunning((r) => !r)}
+                aria-label={isTimerRunning ? 'Pause Timer' : 'Resume Timer'}
                 title={isTimerRunning ? 'Pause Timer' : 'Resume Timer'}
-                className="ml-1 p-0.5 hover:text-[var(--ink-primary)] text-[var(--ink-muted)] transition-colors"
+                className="ml-0.5 p-0.5 hover:text-[var(--ink-primary)] text-[var(--ink-muted)] transition-colors"
               >
                 {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               </button>
@@ -318,17 +324,17 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
         </div>
 
         {/* Right Actions: Fullscreen, Submit, Close */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {!isExamSubmitted ? (
             <button
               type="button"
               onClick={() => setShowSubmitConfirm(true)}
-              className="px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
+              className="px-2.5 sm:px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-xs transition-colors whitespace-nowrap"
             >
-              Finish Exam
+              Finish<span className="hidden sm:inline"> Exam</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs">
+            <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs whitespace-nowrap">
               <Award className="w-4 h-4" />
               <span>Exam Complete</span>
             </div>
@@ -337,7 +343,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-[var(--border-hairline)] transition-colors"
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            className="hidden sm:flex p-1.5 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-[var(--border-hairline)] transition-colors"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -346,6 +353,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Exit Exam Room"
             className="p-1.5 rounded-md bg-[var(--bg-inset)] hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[var(--ink-muted)] hover:text-rose-600 dark:hover:text-rose-300 border border-[var(--border-hairline)] transition-colors"
             title="Exit Exam Room"
           >
@@ -404,7 +412,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
                 Question {currentIndex + 1} of {questions.length} (Q{qNumDisplay})
               </span>
               <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] font-mono font-semibold border border-[var(--border-hairline)]">
-                {activeQuestion.marks} marks
+                {activeQuestion.marks} {activeQuestion.marks === 1 ? 'mark' : 'marks'}
               </span>
               <span className="text-[var(--ink-muted)] truncate hidden sm:inline">
                 {activeQuestion.topic} / {activeQuestion.subtopic}
@@ -649,6 +657,57 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
         </div>
       )}
 
+      {/* Exit Confirmation Modal (replaces native window.confirm on Escape) */}
+      {showExitConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Exit Mock Exam Confirmation"
+          className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-slate-950/50"
+          onClick={() => setShowExitConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg p-6 space-y-4"
+            style={{ boxShadow: 'var(--shadow-popover)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-md bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-700/60 flex items-center justify-center text-rose-700 dark:text-rose-300">
+                <HelpCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-editorial text-base font-semibold text-[var(--ink-primary)]">
+                  Exit Mock Exam Room?
+                </h3>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  Your current timer and unsubmitted exam session will end.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="px-4 py-2 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] font-semibold text-xs transition-colors"
+              >
+                Keep Working
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowExitConfirm(false);
+                  onClose();
+                }}
+                className="px-5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-colors"
+              >
+                Exit Exam Room
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Post-Exam Final Grade Report Overlay */}
       {isExamSubmitted && !showMarkSchemeInPractice && currentIndex === 0 && (
         <div
@@ -677,4 +736,6 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       )}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

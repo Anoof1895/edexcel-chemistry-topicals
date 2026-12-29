@@ -61,7 +61,7 @@ export interface UserProgressRecord {
   updated_at: string;
 }
 
-export type StatusFilter = 'all' | 'review' | 'unattempted' | 'mastered';
+export type StatusFilter = 'all' | 'review' | 'unattempted' | 'mastered' | 'incorrect';
 
 export type QuestionTypeFilter = 'all' | 'mcq' | 'theory';
 
@@ -71,7 +71,7 @@ export interface FilterState {
   selectedYears: string[];     // Array of checked years; empty means all
   selectedSeries: string[];    // Array of checked series ('January' | 'May/June' | 'October'); empty means all
   searchQuery: string;
-  statusFilter: StatusFilter; // 'all' | 'review' | 'unattempted' | 'mastered'
+  statusFilter: StatusFilter; // 'all' | 'review' | 'unattempted' | 'mastered' | 'incorrect'
   questionType: QuestionTypeFilter; // 'all' | 'mcq' | 'theory'
   bookmarkedOnly: boolean;
   primarySubtopicsOnly?: boolean; // When true, only match primary subtopic (ignore secondary subtopics)

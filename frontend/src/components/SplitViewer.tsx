@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronLeft,
   ChevronRight,
@@ -89,6 +90,18 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
   useEffect(() => {
     setSelectedMcqOption(question?.id ? userAnswers[question.id] || null : null);
   }, [question?.id, userAnswers]);
+
+  useEffect(() => {
+    if (!isFullQuestionOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsFullQuestionOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullQuestionOpen]);
 
   const siblingSubparts = useMemo(() => {
     if (!question || !allQuestions) return [];
@@ -385,6 +398,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           <button
             type="button"
             onClick={onToggleBookmark}
+            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark question'}
             title={isBookmarked ? 'Remove bookmark [B]' : 'Bookmark question [B]'}
             className={`p-1.5 rounded border transition-colors ${
               isBookmarked
@@ -404,13 +418,14 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               type="button"
               onClick={onPrevQuestion}
               disabled={!hasPrev}
+              aria-label="Previous question"
               title="Previous Question [ArrowLeft or []"
               className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            <span className="w-14 sm:w-16 text-center font-mono tabular-nums text-[11px] text-[var(--ink-secondary)] select-none shrink-0 font-medium">
+            <span className="min-w-[4.75rem] px-1.5 text-center font-mono tabular-nums text-[11px] text-[var(--ink-secondary)] select-none shrink-0 font-medium whitespace-nowrap">
               {currentIndex + 1} / {totalQuestions}
             </span>
 
@@ -418,6 +433,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               type="button"
               onClick={onNextQuestion}
               disabled={!hasNext}
+              aria-label="Next question"
               title="Next Question [ArrowRight or ]]"
               className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
             >
@@ -475,7 +491,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                     <button
                       type="button"
                       onClick={handleResetMcq}
-                      className={`inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] hover:${subjectTheme.textClass} transition-colors`}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
                       title="Clear selected answer and retry"
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -506,7 +522,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                         'bg-[#F0FDF4] dark:bg-emerald-500/20 text-[#15803D] dark:text-[#4ADE80] border-[#BBF7D0] dark:border-emerald-500/40';
                     } else if (isMarkSchemeVisible) {
                       btnStyle =
-                        'bg-[var(--bg-inset)] text-[var(--ink-caption)] border-transparent opacity-45';
+                        'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] opacity-75';
                     } else if (isSelected) {
                       btnStyle =
                         'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent';
@@ -734,10 +750,11 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
         </button>
       </div>
 
-      {/* Full Question Modal / Drawer */}
-      {isFullQuestionOpen && (
+      {/* Full Question Modal / Drawer (portaled to document.body above AppNavbar) */}
+      {isFullQuestionOpen && typeof document !== 'undefined' &&
+        createPortal(
         <div
-          className="fixed inset-0 z-[60] bg-slate-950/50 flex justify-end select-text"
+          className="fixed inset-0 z-[75] bg-slate-950/50 flex justify-end select-text"
           onClick={() => setIsFullQuestionOpen(false)}
         >
           <div
@@ -776,6 +793,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFullQuestionOpen(false)}
+                aria-label="Close all parts drawer"
                 className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -843,7 +861,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               })}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </main>
   );

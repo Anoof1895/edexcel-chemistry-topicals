@@ -52,7 +52,7 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
   const theme = getCanonicalSubjectTheme(activeSubject);
   const [popoverPos, setPopoverPos] = useState<PopoverPosition | null>(null);
 
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -305,11 +305,9 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
 
   return (
     <div className={`relative ${fullWidth ? 'w-full' : ''}`}>
-      <button
+      <div
         ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={`flex items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium border transition-colors select-none ${
+        className={`flex items-center justify-between rounded-lg border transition-colors select-none ${
           fullWidth ? 'w-full' : 'min-w-[105px] max-w-[180px]'
         } ${
           selectedCount > 0
@@ -317,41 +315,41 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
             : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
         }`}
       >
-        <div className="flex items-center gap-1.5 min-w-0">
-          {icon}
-          <span className={`truncate ${badgeFontMono && selectedCount === 1 ? 'font-mono' : ''}`}>
-            {buttonLabel}
-          </span>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {selectedCount > 0 && (
-            <span
-              role="button"
-              tabIndex={0}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleClearAll();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.stopPropagation();
-                  handleClearAll();
-                }
-              }}
-              title={`Clear ${labelSingular.toLowerCase()} filter`}
-              className={`p-0.5 rounded hover:bg-[var(--bg-subtle)] ${theme.textClass} transition-colors`}
-            >
-              <X className="w-3 h-3" />
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-expanded={isOpen}
+          aria-haspopup="listbox"
+          className="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs font-medium text-left"
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            {icon}
+            <span className={`truncate ${badgeFontMono && selectedCount === 1 ? 'font-mono' : ''}`}>
+              {buttonLabel}
             </span>
-          )}
+          </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-[var(--ink-caption)] transition-transform duration-150 ${
+            className={`w-3.5 h-3.5 text-[var(--ink-caption)] transition-transform duration-150 shrink-0 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
-        </div>
-      </button>
+        </button>
+        {selectedCount > 0 && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClearAll();
+            }}
+            aria-label={`Clear ${labelSingular.toLowerCase()} filter`}
+            title={`Clear ${labelSingular.toLowerCase()} filter`}
+            className={`pr-2 pl-0.5 py-1.5 rounded-r-lg hover:bg-[var(--bg-subtle)] ${theme.textClass} transition-colors shrink-0`}
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+      </div>
 
       {dropdownPortal}
     </div>

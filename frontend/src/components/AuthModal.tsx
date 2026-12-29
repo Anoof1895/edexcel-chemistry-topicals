@@ -126,6 +126,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClick={onClose}
     >
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
         className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg overflow-hidden"
         style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
@@ -137,7 +140,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-editorial font-semibold text-base text-[var(--ink-primary)] leading-tight">
+              <h3 id="auth-modal-title" className="font-editorial font-semibold text-base text-[var(--ink-primary)] leading-tight">
                 {tab === 'signin' ? 'Sign In to Edexcel IAL' : 'Create Free Account'}
               </h3>
               <p className="text-[11px] text-[var(--ink-muted)]">
@@ -254,12 +257,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Credentials Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5 pt-1">
             <div>
-              <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+              <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
                 Email Address
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="auth-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -272,12 +276,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
+              <label htmlFor="auth-password" className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
                 Password
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="auth-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, Award, Clock, Compass } from 'lucide-react';
 import { MockExamPreset } from '../types';
 
@@ -40,13 +41,13 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Official Pearson Edexcel IAL Presets"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50"
+      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/50"
     >
       <div
         className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg max-w-xl w-full p-5 sm:p-6 relative overflow-hidden"
@@ -148,4 +149,6 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

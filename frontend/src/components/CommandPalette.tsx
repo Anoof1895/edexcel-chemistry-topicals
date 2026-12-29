@@ -20,6 +20,7 @@ import {
 import { AppView, QuestionItem, Subject } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { CANONICAL_SUBJECT_THEMES } from '../utils/subjectTheme';
+import { SUBJECT_CATALOG_DEFAULTS } from '../constants/subjectMetadata';
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -231,7 +232,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'sub-chemistry',
         title: 'Switch to Chemistry (IAL)',
-        subtitle: 'Units 1–6 (WCH11–WCH16) • 5,712 Questions',
+        subtitle: `Units 1–6 (WCH11–WCH16) • ${(chemQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.chemistry.questions).toLocaleString()} Questions`,
         category: 'Subject Switching',
         keywords: 'switch chemistry wch11 wch12 wch13 wch14 wch15 wch16 organic inorganic',
         icon: <FlaskConical className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.chemistry.textClass}`} />,
@@ -245,7 +246,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'sub-physics',
         title: 'Switch to Physics (IAL)',
-        subtitle: 'Units 1–6 (WPH11–WPH16) • 4,136 Questions',
+        subtitle: `Units 1–6 (WPH11–WPH16) • ${(physQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.physics.questions).toLocaleString()} Questions`,
         category: 'Subject Switching',
         keywords: 'switch physics wph11 wph12 wph13 wph14 wph15 wph16 mechanics waves fields',
         icon: <Atom className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.physics.textClass}`} />,
@@ -259,7 +260,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'sub-mathematics',
         title: 'Switch to Mathematics (IAL)',
-        subtitle: 'Pure P1–P4, Mechanics M1, Statistics S1 • 1,269 Questions',
+        subtitle: `Pure P1–P4, Mechanics M1, Statistics S1 • ${(mathQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.mathematics.questions).toLocaleString()} Questions`,
         category: 'Subject Switching',
         keywords: 'switch mathematics maths math wma11 wma12 wma13 wma14 wme01 wst01 p1 p2 p3 p4 m1 s1',
         icon: <Sigma className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.mathematics.textClass}`} />,
@@ -563,6 +564,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 setQuery('');
                 inputRef.current?.focus();
               }}
+              aria-label="Clear search query"
               className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
               title="Clear search"
             >
@@ -575,7 +577,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Results List */}
-        <div className="max-h-[62vh] sm:max-h-[420px] overflow-y-auto p-2 space-y-3 bg-[var(--bg-paper)]">
+        <div className="max-h-[62vh] sm:max-h-[420px] overflow-y-auto p-2 pb-4 space-y-3 bg-[var(--bg-paper)]">
           {groupedSections.sections.length === 0 ? (
             <div className="py-12 px-4 text-center">
               <p className="text-xs font-semibold text-[var(--ink-secondary)]">
