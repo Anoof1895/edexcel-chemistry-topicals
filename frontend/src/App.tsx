@@ -268,7 +268,6 @@ export const App: React.FC = () => {
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [isDataBookletOpen, setIsDataBookletOpen] = useState<boolean>(false);
   const [hasOpenedDataBooklet, setHasOpenedDataBooklet] = useState<boolean>(false);
-  const [isDataBookletExpanded, setIsDataBookletExpanded] = useState<boolean>(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [routeNotice, setRouteNotice] = useState<string | null>(null);
 
@@ -1143,7 +1142,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="h-screen w-screen min-h-screen overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] font-sans flex flex-col relative transition-colors">
+    <div className="h-screen w-screen min-h-screen overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] font-sans flex flex-col relative">
       {/* Top Application Navbar */}
       <AppNavbar
         currentView={currentView}
@@ -1154,7 +1153,7 @@ export const App: React.FC = () => {
         chemCount={chemQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.chemistry.questions}
         physCount={physQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.physics.questions}
         mathCount={mathQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.mathematics.questions}
-        onOpenDataBooklet={() => setIsDataBookletOpen(true)}
+        onOpenDataBooklet={() => setIsDataBookletOpen((prev) => !prev)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
@@ -1192,9 +1191,7 @@ export const App: React.FC = () => {
           )}
 
           {(currentView === 'chemistry-test-maker' || currentView === 'physics-test-maker' || currentView === 'mathematics-test-maker') && (
-            <div className={`flex-1 min-h-0 min-w-0 w-auto flex flex-col overflow-hidden relative z-10 transition-[margin] duration-200 ${
-              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
-            }`}>
+            <div className="flex-1 min-h-0 min-w-0 w-full flex flex-col overflow-hidden relative z-10">
               <h1 className="sr-only">
                 Edexcel IAL {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} Test Maker
               </h1>
@@ -1218,9 +1215,7 @@ export const App: React.FC = () => {
           )}
 
           {(currentView === 'chemistry-topical' || currentView === 'physics-topical' || currentView === 'mathematics-topical') && (
-            <div className={`flex-1 min-h-0 min-w-0 w-auto flex flex-col overflow-visible relative z-20 transition-[margin] duration-200 ${
-              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
-            }`}>
+            <div className="flex-1 min-h-0 min-w-0 w-full flex flex-col overflow-visible relative z-20">
               <h1 className="sr-only">
                 Edexcel IAL {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} Topical Explorer
               </h1>
@@ -1299,7 +1294,6 @@ export const App: React.FC = () => {
             isOpen={isDataBookletOpen}
             onClose={() => setIsDataBookletOpen(false)}
             activeSubject={activeSubject}
-            onExpandedChange={setIsDataBookletExpanded}
           />
         </React.Suspense>
       )}

@@ -68,20 +68,6 @@ const CANONICAL_UNITS: Array<{
   subject: Subject;
   keywords: string;
 }> = [
-  // Chemistry (WCH11–WCH16)
-  { code: 'WCH11', unit: 'Unit 1', title: 'WCH11 — Structure, Bonding & Intro to Organic Chemistry', subject: 'chemistry', keywords: 'wch11 chemistry unit 1 u1 AS organic bonding' },
-  { code: 'WCH12', unit: 'Unit 2', title: 'WCH12 — Energetics, Group Chemistry, Halogenoalkanes & Alcohols', subject: 'chemistry', keywords: 'wch12 chemistry unit 2 u2 AS energetics kinetics' },
-  { code: 'WCH13', unit: 'Unit 3', title: 'WCH13 — Practical Skills in Chemistry I', subject: 'chemistry', keywords: 'wch13 chemistry unit 3 u3 AS practical lab' },
-  { code: 'WCH14', unit: 'Unit 4', title: 'WCH14 — Rates, Equilibria & Further Organic Chemistry', subject: 'chemistry', keywords: 'wch14 chemistry unit 4 u4 A2 rates entropy equilibria carbonyls' },
-  { code: 'WCH15', unit: 'Unit 5', title: 'WCH15 — Transition Metals & Organic Nitrogen Chemistry', subject: 'chemistry', keywords: 'wch15 chemistry unit 5 u5 A2 redox transition metals benzene amines' },
-  { code: 'WCH16', unit: 'Unit 6', title: 'WCH16 — Practical Skills in Chemistry II', subject: 'chemistry', keywords: 'wch16 chemistry unit 6 u6 A2 practical lab' },
-  // Physics (WPH11–WPH16)
-  { code: 'WPH11', unit: 'Unit 1', title: 'WPH11 — Mechanics and Materials', subject: 'physics', keywords: 'wph11 physics unit 1 u1 AS mechanics materials suvat forces' },
-  { code: 'WPH12', unit: 'Unit 2', title: 'WPH12 — Waves and Electricity', subject: 'physics', keywords: 'wph12 physics unit 2 u2 AS waves electricity circuits optics' },
-  { code: 'WPH13', unit: 'Unit 3', title: 'WPH13 — Practical Skills in Physics I', subject: 'physics', keywords: 'wph13 physics unit 3 u3 AS practical uncertainties' },
-  { code: 'WPH14', unit: 'Unit 4', title: 'WPH14 — Further Mechanics, Fields and Particles', subject: 'physics', keywords: 'wph14 physics unit 4 u4 A2 momentum circular electric magnetic fields capacitors nuclear' },
-  { code: 'WPH15', unit: 'Unit 5', title: 'WPH15 — Thermodynamics, Radiation, Oscillations and Cosmology', subject: 'physics', keywords: 'wph15 physics unit 5 u5 A2 thermal gases shm astrophysics cosmology' },
-  { code: 'WPH16', unit: 'Unit 6', title: 'WPH16 — Practical Skills in Physics II', subject: 'physics', keywords: 'wph16 physics unit 6 u6 A2 practical' },
   // Mathematics (WMA11–WMA14, WME01, WST01)
   { code: 'WMA11', unit: 'P1', title: 'WMA11 — Pure Mathematics 1 (P1)', subject: 'mathematics', keywords: 'wma11 p1 pure 1 mathematics quadratics differentiation integration radians' },
   { code: 'WMA12', unit: 'P2', title: 'WMA12 — Pure Mathematics 2 (P2)', subject: 'mathematics', keywords: 'wma12 p2 pure 2 mathematics logarithms sequences series binomial trapezium' },
@@ -89,6 +75,20 @@ const CANONICAL_UNITS: Array<{
   { code: 'WMA14', unit: 'P4', title: 'WMA14 — Pure Mathematics 4 (P4)', subject: 'mathematics', keywords: 'wma14 p4 pure 4 mathematics parametric vectors differential equations integration by parts' },
   { code: 'WME01', unit: 'M1', title: 'WME01 — Mechanics 1 (M1)', subject: 'mathematics', keywords: 'wme01 m1 mechanics 1 mathematics kinematics dynamics moments vectors statics' },
   { code: 'WST01', unit: 'S1', title: 'WST01 — Statistics 1 (S1)', subject: 'mathematics', keywords: 'wst01 s1 statistics 1 mathematics probability normal distribution regression correlation discrete' },
+  // Physics (WPH11–WPH16)
+  { code: 'WPH11', unit: 'Unit 1', title: 'WPH11 — Mechanics and Materials', subject: 'physics', keywords: 'wph11 physics unit 1 u1 AS mechanics materials suvat forces' },
+  { code: 'WPH12', unit: 'Unit 2', title: 'WPH12 — Waves and Electricity', subject: 'physics', keywords: 'wph12 physics unit 2 u2 AS waves electricity circuits optics' },
+  { code: 'WPH13', unit: 'Unit 3', title: 'WPH13 — Practical Skills in Physics I', subject: 'physics', keywords: 'wph13 physics unit 3 u3 AS practical uncertainties' },
+  { code: 'WPH14', unit: 'Unit 4', title: 'WPH14 — Further Mechanics, Fields and Particles', subject: 'physics', keywords: 'wph14 physics unit 4 u4 A2 momentum circular electric magnetic fields capacitors nuclear' },
+  { code: 'WPH15', unit: 'Unit 5', title: 'WPH15 — Thermodynamics, Radiation, Oscillations and Cosmology', subject: 'physics', keywords: 'wph15 physics unit 5 u5 A2 thermal gases shm astrophysics cosmology' },
+  { code: 'WPH16', unit: 'Unit 6', title: 'WPH16 — Practical Skills in Physics II', subject: 'physics', keywords: 'wph16 physics unit 6 u6 A2 practical' },
+  // Chemistry (WCH11–WCH16)
+  { code: 'WCH11', unit: 'Unit 1', title: 'WCH11 — Structure, Bonding & Intro to Organic Chemistry', subject: 'chemistry', keywords: 'wch11 chemistry unit 1 u1 AS organic bonding' },
+  { code: 'WCH12', unit: 'Unit 2', title: 'WCH12 — Energetics, Group Chemistry, Halogenoalkanes & Alcohols', subject: 'chemistry', keywords: 'wch12 chemistry unit 2 u2 AS energetics kinetics' },
+  { code: 'WCH13', unit: 'Unit 3', title: 'WCH13 — Practical Skills in Chemistry I', subject: 'chemistry', keywords: 'wch13 chemistry unit 3 u3 AS practical lab' },
+  { code: 'WCH14', unit: 'Unit 4', title: 'WCH14 — Rates, Equilibria & Further Organic Chemistry', subject: 'chemistry', keywords: 'wch14 chemistry unit 4 u4 A2 rates entropy equilibria carbonyls' },
+  { code: 'WCH15', unit: 'Unit 5', title: 'WCH15 — Transition Metals & Organic Nitrogen Chemistry', subject: 'chemistry', keywords: 'wch15 chemistry unit 5 u5 A2 redox transition metals benzene amines' },
+  { code: 'WCH16', unit: 'Unit 6', title: 'WCH16 — Practical Skills in Chemistry II', subject: 'chemistry', keywords: 'wch16 chemistry unit 6 u6 A2 practical lab' },
 ];
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
@@ -230,17 +230,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
       // 2. Subject Switching
       {
-        id: 'sub-chemistry',
-        title: 'Switch to Chemistry (IAL)',
-        subtitle: `Units 1–6 (WCH11–WCH16) • ${(chemQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.chemistry.questions).toLocaleString()} Questions`,
+        id: 'sub-mathematics',
+        title: 'Switch to Mathematics (IAL)',
+        subtitle: `Pure P1–P4, Mechanics M1, Statistics S1 • ${(mathQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.mathematics.questions).toLocaleString()} Questions`,
         category: 'Subject Switching',
-        keywords: 'switch chemistry wch11 wch12 wch13 wch14 wch15 wch16 organic inorganic',
-        icon: <FlaskConical className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.chemistry.textClass}`} />,
-        badge: currentView !== 'home' && activeSubject === 'chemistry' ? 'Current' : 'WCH11–16',
-        subjectAccent: 'chemistry',
+        keywords: 'switch mathematics maths math wma11 wma12 wma13 wma14 wme01 wst01 p1 p2 p3 p4 m1 s1',
+        icon: <Sigma className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.mathematics.textClass}`} />,
+        badge: currentView !== 'home' && activeSubject === 'mathematics' ? 'Current' : 'P1–P4, M1, S1',
+        subjectAccent: 'mathematics',
         action: () =>
           executeAndClose(() =>
-            onNavigate(currentView.endsWith('test-maker') ? 'chemistry-test-maker' : 'chemistry-topical')
+            onNavigate(currentView.endsWith('test-maker') ? 'mathematics-test-maker' : 'mathematics-topical')
           ),
       },
       {
@@ -258,17 +258,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           ),
       },
       {
-        id: 'sub-mathematics',
-        title: 'Switch to Mathematics (IAL)',
-        subtitle: `Pure P1–P4, Mechanics M1, Statistics S1 • ${(mathQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.mathematics.questions).toLocaleString()} Questions`,
+        id: 'sub-chemistry',
+        title: 'Switch to Chemistry (IAL)',
+        subtitle: `Units 1–6 (WCH11–WCH16) • ${(chemQuestions?.length ?? SUBJECT_CATALOG_DEFAULTS.chemistry.questions).toLocaleString()} Questions`,
         category: 'Subject Switching',
-        keywords: 'switch mathematics maths math wma11 wma12 wma13 wma14 wme01 wst01 p1 p2 p3 p4 m1 s1',
-        icon: <Sigma className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.mathematics.textClass}`} />,
-        badge: currentView !== 'home' && activeSubject === 'mathematics' ? 'Current' : 'P1–P4, M1, S1',
-        subjectAccent: 'mathematics',
+        keywords: 'switch chemistry wch11 wch12 wch13 wch14 wch15 wch16 organic inorganic',
+        icon: <FlaskConical className={`w-4 h-4 ${CANONICAL_SUBJECT_THEMES.chemistry.textClass}`} />,
+        badge: currentView !== 'home' && activeSubject === 'chemistry' ? 'Current' : 'WCH11–16',
+        subjectAccent: 'chemistry',
         action: () =>
           executeAndClose(() =>
-            onNavigate(currentView.endsWith('test-maker') ? 'mathematics-test-maker' : 'mathematics-topical')
+            onNavigate(currentView.endsWith('test-maker') ? 'chemistry-test-maker' : 'chemistry-topical')
           ),
       },
 

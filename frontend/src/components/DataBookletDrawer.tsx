@@ -147,7 +147,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-end bg-transparent md:pointer-events-none select-none"
+      className="fixed inset-0 md:top-14 z-[60] md:z-[45] flex justify-end bg-slate-950/20 dark:bg-black/40 md:bg-transparent md:pointer-events-none select-none"
       onClick={onClose}
     >
       {/* Drawer Container */}
@@ -197,6 +197,21 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
             <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md text-xs w-full gap-0.5 border border-[var(--border-hairline)]">
               <button
                 type="button"
+                onClick={() => {
+                  setSubject('mathematics');
+                  setMathTab('pure');
+                }}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded font-semibold transition-colors truncate ${
+                  subject === 'mathematics'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Sigma className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Mathematics</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setSubject('physics')}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded font-semibold transition-colors truncate ${
                   subject === 'physics'
@@ -221,21 +236,6 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               >
                 <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Chemistry</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSubject('mathematics');
-                  setMathTab('pure');
-                }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded font-semibold transition-colors truncate ${
-                  subject === 'mathematics'
-                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                <Sigma className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Mathematics</span>
               </button>
             </div>
           </div>

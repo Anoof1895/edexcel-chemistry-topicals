@@ -152,14 +152,14 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
 
   const subjectList = [
     {
-      subject: 'chemistry' as Subject,
-      label: 'Chemistry',
-      fullLabel: 'Chemistry (WCH11–16)',
-      code: 'WCH11–16',
-      count: chemCount,
-      view: (isTestMakerActive ? 'chemistry-test-maker' : 'chemistry-topical') as AppView,
-      Icon: FlaskConical,
-      theme: CANONICAL_SUBJECT_THEMES.chemistry,
+      subject: 'mathematics' as Subject,
+      label: 'Maths',
+      fullLabel: 'Mathematics (P1–S1)',
+      code: 'P1–S1',
+      count: mathCount,
+      view: (isTestMakerActive ? 'mathematics-test-maker' : 'mathematics-topical') as AppView,
+      Icon: Sigma,
+      theme: CANONICAL_SUBJECT_THEMES.mathematics,
     },
     {
       subject: 'physics' as Subject,
@@ -172,14 +172,14 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
       theme: CANONICAL_SUBJECT_THEMES.physics,
     },
     {
-      subject: 'mathematics' as Subject,
-      label: 'Maths',
-      fullLabel: 'Mathematics (P1–S1)',
-      code: 'P1–S1',
-      count: mathCount,
-      view: (isTestMakerActive ? 'mathematics-test-maker' : 'mathematics-topical') as AppView,
-      Icon: Sigma,
-      theme: CANONICAL_SUBJECT_THEMES.mathematics,
+      subject: 'chemistry' as Subject,
+      label: 'Chemistry',
+      fullLabel: 'Chemistry (WCH11–16)',
+      code: 'WCH11–16',
+      count: chemCount,
+      view: (isTestMakerActive ? 'chemistry-test-maker' : 'chemistry-topical') as AppView,
+      Icon: FlaskConical,
+      theme: CANONICAL_SUBJECT_THEMES.chemistry,
     },
   ];
 

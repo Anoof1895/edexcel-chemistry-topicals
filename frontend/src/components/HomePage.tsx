@@ -156,20 +156,20 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const subjectCards = [
     {
-      key: 'chemistry',
-      title: 'Chemistry',
-      code: 'WCH11–16',
-      unitsSummary: 'Units 1–6 · AS & A2',
-      Icon: FlaskConical,
-      theme: chemTheme,
-      total: chemTotal,
-      papers: chemPapers,
-      marks: chemMarks,
-      completed: chemCompleted,
-      progressPct: chemProgressPct,
-      description: 'Organic mechanisms, NMR spectra, equilibria, and titration curves.',
-      topicalView: 'chemistry-topical' as AppView,
-      testMakerView: 'chemistry-test-maker' as AppView,
+      key: 'mathematics',
+      title: 'Mathematics',
+      code: 'P1–P4, M1, S1',
+      unitsSummary: 'WMA11–14, WME01, WST01 · AS & A2',
+      Icon: Sigma,
+      theme: mathTheme,
+      total: mathTotal,
+      papers: mathPapers,
+      marks: mathMarks,
+      completed: mathCompleted,
+      progressPct: mathProgressPct,
+      description: 'Pure Mathematics, Mechanics, and Statistics with full mark schemes.',
+      topicalView: 'mathematics-topical' as AppView,
+      testMakerView: 'mathematics-test-maker' as AppView,
     },
     {
       key: 'physics',
@@ -188,20 +188,20 @@ export const HomePage: React.FC<HomePageProps> = ({
       testMakerView: 'physics-test-maker' as AppView,
     },
     {
-      key: 'mathematics',
-      title: 'Mathematics',
-      code: 'P1–P4, M1, S1',
-      unitsSummary: 'WMA11–14, WME01, WST01 · AS & A2',
-      Icon: Sigma,
-      theme: mathTheme,
-      total: mathTotal,
-      papers: mathPapers,
-      marks: mathMarks,
-      completed: mathCompleted,
-      progressPct: mathProgressPct,
-      description: 'Pure Mathematics, Mechanics, and Statistics with full mark schemes.',
-      topicalView: 'mathematics-topical' as AppView,
-      testMakerView: 'mathematics-test-maker' as AppView,
+      key: 'chemistry',
+      title: 'Chemistry',
+      code: 'WCH11–16',
+      unitsSummary: 'Units 1–6 · AS & A2',
+      Icon: FlaskConical,
+      theme: chemTheme,
+      total: chemTotal,
+      papers: chemPapers,
+      marks: chemMarks,
+      completed: chemCompleted,
+      progressPct: chemProgressPct,
+      description: 'Organic mechanisms, NMR spectra, equilibria, and titration curves.',
+      topicalView: 'chemistry-topical' as AppView,
+      testMakerView: 'chemistry-test-maker' as AppView,
     },
   ];
 
@@ -407,10 +407,10 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <button
               type="button"
-              onClick={() => onNavigate('chemistry-topical')}
-              className="hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors font-medium"
+              onClick={() => onNavigate('mathematics-topical')}
+              className="hover:text-[#7E22CE] dark:hover:text-[#C084FC] transition-colors font-medium"
             >
-              Chemistry
+              Mathematics
             </button>
             <span aria-hidden="true">·</span>
             <button
@@ -423,10 +423,10 @@ export const HomePage: React.FC<HomePageProps> = ({
             <span aria-hidden="true">·</span>
             <button
               type="button"
-              onClick={() => onNavigate('mathematics-topical')}
-              className="hover:text-[#7E22CE] dark:hover:text-[#C084FC] transition-colors font-medium"
+              onClick={() => onNavigate('chemistry-topical')}
+              className="hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors font-medium"
             >
-              Mathematics
+              Chemistry
             </button>
           </div>
         </footer>
