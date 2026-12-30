@@ -6,11 +6,8 @@ import {
   FileText,
   ArrowRight,
   Search,
-  Printer,
   BookOpen,
   Sigma,
-  PenTool,
-  CheckCircle2,
 } from 'lucide-react';
 import { AppView, QuestionItem } from '../types';
 import { useProgress } from '../context/ProgressContext';
@@ -91,7 +88,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
   }, [questions, physicsQuestions, mathematicsQuestions]);
 
-  // Live Mastery Progress calculation per subject prefix
+  // Live completion count per subject prefix
   const { chemCompleted, physCompleted, mathCompleted } = useMemo(() => {
     let chem = 0;
     let phys = 0;
@@ -161,90 +158,104 @@ export const HomePage: React.FC<HomePageProps> = ({
     {
       key: 'chemistry',
       title: 'Chemistry',
-      badge: 'WCH11–16 · Full Suite',
-      subtitle: 'Pearson Edexcel IAL · AS & A2',
+      code: 'WCH11–16',
+      unitsSummary: 'Units 1–6 · AS & A2',
       Icon: FlaskConical,
       theme: chemTheme,
-      chips: ['UNIT 1', 'UNIT 2', 'UNIT 3', 'UNIT 4', 'UNIT 5', 'UNIT 6'],
       total: chemTotal,
       papers: chemPapers,
       marks: chemMarks,
       completed: chemCompleted,
       progressPct: chemProgressPct,
-      highlights: [
-        'Organic mechanisms, NMR spectra & titration curves',
-        `WCH11–WCH16 reconciled (${chemMarks.toLocaleString()} marks)`,
-      ],
+      description: 'Organic mechanisms, NMR spectra, equilibria, and titration curves.',
       topicalView: 'chemistry-topical' as AppView,
       testMakerView: 'chemistry-test-maker' as AppView,
     },
     {
       key: 'physics',
       title: 'Physics',
-      badge: 'WPH11–16 · Full Suite',
-      subtitle: 'Pearson Edexcel IAL · AS & A2',
+      code: 'WPH11–16',
+      unitsSummary: 'Units 1–6 · AS & A2',
       Icon: Atom,
       theme: physTheme,
-      chips: ['UNIT 1', 'UNIT 2', 'UNIT 3', 'UNIT 4', 'UNIT 5', 'UNIT 6'],
       total: physTotal,
       papers: physPapers,
       marks: physMarks,
       completed: physCompleted,
       progressPct: physProgressPct,
-      highlights: [
-        'Apparatus diagrams, circuits & nuclear decay curves',
-        `WPH11–WPH16 reconciled (${physMarks.toLocaleString()} marks)`,
-      ],
+      description: 'Mechanics, waves, fields, circuits, and practical apparatus questions.',
       topicalView: 'physics-topical' as AppView,
       testMakerView: 'physics-test-maker' as AppView,
     },
     {
       key: 'mathematics',
       title: 'Mathematics',
-      badge: 'P1–P4, M1, S1 · Full Suite',
-      subtitle: 'Pearson Edexcel IAL · AS & A2',
+      code: 'P1–P4, M1, S1',
+      unitsSummary: 'WMA11–14, WME01, WST01 · AS & A2',
       Icon: Sigma,
       theme: mathTheme,
-      chips: ['P1', 'P2', 'P3', 'P4', 'M1', 'S1'],
       total: mathTotal,
       papers: mathPapers,
       marks: mathMarks,
       completed: mathCompleted,
       progressPct: mathProgressPct,
-      highlights: [
-        'Pure Mathematics, Mechanics & Statistics solutions',
-        `WMA11–14, WME01, WST01 (${mathMarks.toLocaleString()} marks)`,
-      ],
+      description: 'Pure Mathematics, Mechanics, and Statistics with full mark schemes.',
       topicalView: 'mathematics-topical' as AppView,
       testMakerView: 'mathematics-test-maker' as AppView,
     },
   ];
 
   return (
-    <main className="relative flex-1 overflow-y-auto bg-[var(--bg-paper)] text-[var(--ink-primary)] min-h-0 select-none transition-colors">
-      {/* Editorial Masthead Band */}
+    <main className="relative flex-1 overflow-y-auto bg-[var(--bg-paper)] text-[var(--ink-primary)] min-h-0 select-none">
+      {/* Masthead Band */}
       <section className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-[62ch]">
-              <h1 className="font-editorial text-[30px] sm:text-[40px] font-semibold tracking-[-0.025em] leading-[1.1] text-[var(--ink-primary)]">
-                Edexcel IAL Workspace
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <div className="max-w-[60ch]">
+              <h1 className="font-editorial text-[30px] sm:text-[38px] font-semibold tracking-[-0.025em] leading-[1.1] text-[var(--ink-primary)]">
+                Edexcel IAL
               </h1>
-              <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-muted)]">
-                Authentic past paper questions organized strictly by Pearson Edexcel International A-Level
-                specification subtopics, with side-by-side mark schemes and a deterministic PDF mock exam builder.
+              <p className="mt-2.5 text-[15px] leading-[1.6] text-[var(--ink-muted)]">
+                Practice past paper questions sorted by specification topic, check mark schemes
+                side by side, and assemble custom mock papers.
+              </p>
+              <p className="mt-3 text-xs text-[var(--ink-caption)] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>
+                  <strong className="font-semibold text-[var(--ink-secondary)]">
+                    {totalQuestionsCombined.toLocaleString()}
+                  </strong>{' '}
+                  questions
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <strong className="font-semibold text-[var(--ink-secondary)]">
+                      {totalPapersCombined.toLocaleString()}
+                    </strong>{' '}
+                    past papers (2019–2026)
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <strong className="font-semibold text-[var(--ink-secondary)]">
+                      {totalMarksCombined.toLocaleString()}
+                    </strong>{' '}
+                    marks
+                  </span>
+                </span>
               </p>
             </div>
 
             <button
               type="button"
               onClick={triggerCommandPalette}
-              className="w-full lg:w-[390px] shrink-0 cursor-pointer rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors"
+              className="w-full lg:w-[360px] shrink-0 cursor-pointer rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors"
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <Search className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
                 <span className="text-xs sm:text-[13px] text-[var(--ink-muted)] truncate">
-                  Jump to unit, subtopic, or paper (WCH11)...
+                  Jump to unit, topic, or paper (WCH11)...
                 </span>
               </span>
               <kbd className="kbd-keycap shrink-0">Ctrl K</kbd>
@@ -254,83 +265,16 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Main Content Body */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
-        {/* Hairline Telemetry Stat Strip */}
-        <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden">
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[var(--border-hairline)]">
-            <div className="p-4 sm:p-5 flex flex-col justify-between">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className={`w-2.5 h-2.5 rounded-[2px] shrink-0 ${chemTheme.swatchClass}`} />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                  Total Questions
-                </span>
-              </div>
-              <div className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--ink-primary)] font-mono tabular-nums">
-                {totalQuestionsCombined.toLocaleString()}
-              </div>
-              <div className="text-[12px] text-[var(--ink-caption)] mt-1">
-                3 Edexcel IAL Subjects
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 flex flex-col justify-between">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className={`w-2.5 h-2.5 rounded-[2px] shrink-0 ${physTheme.swatchClass}`} />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                  Past Papers
-                </span>
-              </div>
-              <div className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--ink-primary)] font-mono tabular-nums">
-                {totalPapersCombined.toLocaleString()}
-              </div>
-              <div className="text-[12px] text-[var(--ink-caption)] mt-1">
-                Jan 2019 – Jun 2026
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 flex flex-col justify-between">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className={`w-2.5 h-2.5 rounded-[2px] shrink-0 ${mathTheme.swatchClass}`} />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                  Active Units
-                </span>
-              </div>
-              <div className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--ink-primary)] font-mono tabular-nums">
-                18
-              </div>
-              <div className="text-[12px] text-[var(--ink-caption)] mt-1">
-                6 Chem · 6 Phys · 6 Math
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 flex flex-col justify-between">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="w-2.5 h-2.5 rounded-[2px] shrink-0 bg-[#15803D] dark:bg-[#4ADE80]" />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                  Available Marks
-                </span>
-              </div>
-              <div className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--ink-primary)] font-mono tabular-nums">
-                {totalMarksCombined.toLocaleString()}
-              </div>
-              <div className="text-[12px] text-[var(--ink-caption)] mt-1">
-                Audit-Reconciled Rubrics
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Subject Portals Section */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
+        {/* Subject Cards */}
         <section>
-          <div className="mb-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-            <div>
-              <h2 className="font-editorial text-[22px] sm:text-[25px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-                Pearson Edexcel IAL Portals
-              </h2>
-              <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">
-                Select a subject portal to practice topical questions or assemble custom mock assessments
-              </p>
-            </div>
+          <div className="mb-4">
+            <h2 className="font-editorial text-[21px] sm:text-[23px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+              Subjects
+            </h2>
+            <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">
+              Choose a subject to browse topical questions or build a custom paper.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -339,7 +283,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               return (
                 <div
                   key={card.key}
-                  className={`rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] border-t-[3px] ${card.theme.borderTopClass} hover:border-[#0F172A]/45 dark:hover:border-slate-500 p-5 sm:p-6 flex flex-col justify-between transition-colors duration-150`}
+                  className={`rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] border-t-[3px] ${card.theme.borderTopClass} hover:border-[var(--border-strong)] p-5 flex flex-col justify-between`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -348,62 +292,35 @@ export const HomePage: React.FC<HomePageProps> = ({
                       >
                         <Icon className="w-4 h-4" />
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono tabular-nums font-semibold border ${card.theme.badgeClass}`}
-                      >
-                        {card.badge}
+                      <span className="text-[11px] font-mono tabular-nums font-medium text-[var(--ink-muted)]">
+                        {card.code}
                       </span>
                     </div>
 
-                    <h3 className="font-editorial text-[21px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+                    <h3 className="font-editorial text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
                       {card.title}
                     </h3>
-                    <p className="text-xs text-[var(--ink-muted)] font-mono tabular-nums mt-0.5 mb-3">
-                      {card.subtitle}
+                    <p className="text-xs text-[var(--ink-muted)] mt-0.5 tabular-nums">
+                      {card.unitsSummary}
                     </p>
 
-                    <div className="flex flex-wrap gap-1 mb-4">
-                      {card.chips.map((chip) => (
-                        <span
-                          key={chip}
-                          className="font-mono text-[10px] tabular-nums px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
-                        >
-                          {chip}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="text-xs text-[var(--ink-secondary)] leading-relaxed mt-3">
+                      {card.description}
+                    </p>
 
-                    <ul className="text-xs text-[var(--ink-secondary)] space-y-1.5 mb-4 tabular-nums">
-                      <li className="flex items-start gap-2">
-                        <span
-                          className={`w-1.5 h-1.5 rounded-[1px] mt-1.5 shrink-0 ${card.theme.swatchClass}`}
-                        />
-                        <span>
-                          <strong className="font-semibold text-[var(--ink-primary)] font-mono">
-                            {card.total.toLocaleString()}
-                          </strong>{' '}
-                          Questions ({card.papers} papers · 2019–2026)
-                        </span>
-                      </li>
-                      {card.highlights.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span
-                            className={`w-1.5 h-1.5 rounded-[1px] mt-1.5 shrink-0 ${card.theme.swatchClass}`}
-                          />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="text-xs text-[var(--ink-muted)] mt-3 tabular-nums">
+                      <span className="font-semibold text-[var(--ink-primary)]">
+                        {card.total.toLocaleString()}
+                      </span>{' '}
+                      questions · {card.papers} papers · {card.marks.toLocaleString()} marks
+                    </p>
                   </div>
 
-                  <div className="mt-auto pt-2">
-                    <div className="mb-3 p-2.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
-                      <div className="flex items-center justify-between text-[10px] font-mono tabular-nums mb-1.5">
-                        <span className="text-[var(--ink-muted)] flex items-center gap-1">
-                          <CheckCircle2 className={`w-3 h-3 ${card.theme.textClass}`} />
-                          <span>Mastery Progress</span>
-                        </span>
-                        <span className="text-[var(--ink-primary)] font-semibold">
+                  <div className="mt-5 pt-4 border-t border-[var(--border-hairline)]">
+                    <div className="mb-3.5">
+                      <div className="flex items-center justify-between text-[11px] tabular-nums mb-1.5">
+                        <span className="text-[var(--ink-muted)]">Completed</span>
+                        <span className="text-[var(--ink-secondary)] font-medium">
                           {card.completed.toLocaleString()} / {card.total.toLocaleString()}
                         </span>
                       </div>
@@ -419,14 +336,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
                     </div>
 
-                    <div className="space-y-2 pt-3 border-t border-[var(--border-hairline)]">
+                    <div className="space-y-2">
                       <button
                         type="button"
                         onClick={() => onNavigate(card.topicalView)}
                         className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs transition-colors"
                       >
                         <Compass className="w-3.5 h-3.5" />
-                        <span>Launch Topical Explorer</span>
+                        <span>Practice Questions</span>
                         <ArrowRight className="w-3 h-3 ml-auto" />
                       </button>
                       <button
@@ -435,7 +352,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] font-semibold text-xs border border-[var(--border-hairline)] transition-colors"
                       >
                         <FileText className={`w-3.5 h-3.5 ${card.theme.textClass}`} />
-                        <span>Custom Test Maker</span>
+                        <span>Test Maker</span>
                       </button>
                     </div>
                   </div>
@@ -445,153 +362,71 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </section>
 
-        {/* System Architecture 3-Column Strip */}
-        <section className="pt-8 border-t border-[var(--border-hairline)]">
-          <div className="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h2 className="font-editorial text-[21px] sm:text-[24px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-                Engineered for Edexcel IAL
-              </h2>
-              <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">
-                Rigorous specification alignment and distraction-free revision tooling across all 18 units
-              </p>
-            </div>
+        {/* Compact Study Tools & Shortcuts Row */}
+        <section className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--ink-muted)]">
+            <span className="font-medium text-[var(--ink-primary)]">Quick tools</span>
+            <button
+              type="button"
+              onClick={triggerDataBooklet}
+              className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Data &amp; Formulae</span>
+              <kbd className="kbd-keycap">D</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={triggerCommandPalette}
+              className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium transition-colors"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Quick Jump</span>
+              <kbd className="kbd-keycap">Ctrl K</kbd>
+            </button>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-md border ${physTheme.badgeClass}`}>
-                    <Printer className="w-4 h-4" />
-                  </div>
-                  <span
-                    className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border ${physTheme.badgeClass}`}
-                  >
-                    3-Stage Solver
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-[var(--ink-primary)] mb-1.5">
-                  Smart Mock Exam Solver &amp; A4 PDF Slicer
-                </h3>
-                <p className="text-xs text-[var(--ink-muted)] leading-relaxed mb-4">
-                  Deterministic 3-stage exact mark-sum algorithm assembles official-length papers
-                  with vertical multi-page A4 slicing for tall question crops.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[var(--border-hairline)]">
-                {[
-                  { label: '80m AS', cls: chemTheme.textClass },
-                  { label: '90m IA2', cls: physTheme.textClass },
-                  { label: '50m Practical', cls: 'text-[#15803D] dark:text-[#4ADE80]' },
-                  { label: '75m Math', cls: mathTheme.textClass },
-                ].map((preset) => (
-                  <span
-                    key={preset.label}
-                    className={`font-mono text-[10px] tabular-nums px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] ${preset.cls}`}
-                  >
-                    {preset.label}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-md border ${chemTheme.badgeClass}`}>
-                    <PenTool className="w-4 h-4" />
-                  </div>
-                  <span
-                    className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border ${chemTheme.badgeClass}`}
-                  >
-                    5MP Canvas
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-[var(--ink-primary)] mb-1.5">
-                  Split Viewer &amp; Interactive Annotation
-                </h3>
-                <p className="text-xs text-[var(--ink-muted)] leading-relaxed mb-4">
-                  In-browser pen, highlighter, and text working out with instant split-pane mark
-                  scheme comparison, Dark Paper mode, and anti-spoiler MCQ bar.
-                </p>
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)]">
-                <span>Shortcuts</span>
-                <div className="flex items-center gap-1.5">
-                  <kbd className="kbd-keycap">Space / M</kbd>
-                  <kbd className="kbd-keycap">J / K</kbd>
-                  <kbd className="kbd-keycap">A–D</kbd>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`p-2 rounded-md border ${mathTheme.badgeClass}`}>
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <span
-                    className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border ${mathTheme.badgeClass}`}
-                  >
-                    Reference Suite
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-[var(--ink-primary)] mb-1.5">
-                  Interactive Data Booklet &amp; Reference Suite
-                </h3>
-                <p className="text-xs text-[var(--ink-muted)] leading-relaxed mb-4">
-                  18-column Periodic Table, 1H/13C NMR shift bars, Physics Appendix 7/8,
-                  and Math Yellow Booklet + S1 Normal distribution tables.
-                </p>
-              </div>
-              <div className="pt-3 border-t border-[var(--border-hairline)]">
-                <button
-                  type="button"
-                  onClick={triggerDataBooklet}
-                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-xs font-semibold text-[var(--ink-primary)] transition-colors"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <BookOpen className={`w-3.5 h-3.5 ${mathTheme.textClass}`} />
-                    <span>Open Data Booklet</span>
-                  </span>
-                  <kbd className="kbd-keycap">D</kbd>
-                </button>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px] text-[var(--ink-muted)]">
+            <span>Navigation:</span>
+            <kbd className="kbd-keycap">&larr; / &rarr;</kbd>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <kbd className="kbd-keycap">Space</kbd>
+              <span className="text-[var(--ink-caption)]">mark scheme</span>
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <kbd className="kbd-keycap">B</kbd>
+              <span className="text-[var(--ink-caption)]">bookmark</span>
+            </span>
           </div>
         </section>
 
         {/* Footer */}
-        <footer className="pt-6 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--ink-muted)] gap-4">
+        <footer className="pt-5 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--ink-muted)] gap-3">
           <p>
-            © {new Date().getFullYear()} Edexcel IAL Revision Platform. All question
-            papers and mark schemes are copyright Pearson Edexcel.
+            Past paper questions and mark schemes are copyright Pearson Edexcel.
           </p>
-          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
             <button
               type="button"
               onClick={() => onNavigate('chemistry-topical')}
               className="hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors font-medium"
             >
-              Chemistry (Units 1–6)
+              Chemistry
             </button>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={() => onNavigate('physics-topical')}
               className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] transition-colors font-medium"
             >
-              Physics (Units 1–6)
+              Physics
             </button>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={() => onNavigate('mathematics-topical')}
               className="hover:text-[#7E22CE] dark:hover:text-[#C084FC] transition-colors font-medium"
             >
-              Mathematics (P1–P4, M1, S1)
+              Mathematics
             </button>
           </div>
         </footer>

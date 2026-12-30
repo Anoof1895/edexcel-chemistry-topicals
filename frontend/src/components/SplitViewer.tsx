@@ -10,7 +10,6 @@ import {
   FileText,
   X,
   ExternalLink,
-  Calendar,
   List,
   CheckCircle2,
   RotateCcw,
@@ -24,6 +23,62 @@ import { useProgress } from '../context/ProgressContext';
 import { useTheme } from '../context/ThemeContext';
 import { usePrefetchQuestions } from '../hooks/usePrefetchQuestions';
 import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
+
+const SubpartImage: React.FC<{
+  src: string;
+  alt: string;
+  isDarkPaperActive: boolean;
+}> = ({ src, alt, isDarkPaperActive }) => {
+  const [hasError, setHasError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (hasError || !src) {
+    return (
+      <div className="p-6 text-center bg-[var(--bg-inset)] rounded-lg border border-[var(--border-hairline)]">
+        <p className="text-xs font-medium text-[var(--ink-secondary)]">
+          Couldn&apos;t load {alt}.
+        </p>
+        {src && (
+          <button
+            type="button"
+            onClick={() => {
+              setHasError(false);
+              setRetryKey((k) => k + 1);
+            }}
+            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] transition-colors"
+          >
+            <RotateCcw className="w-3 h-3" />
+            <span>Try again</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`exam-paper-surface rounded-lg overflow-hidden border border-[var(--border-hairline)] ${
+        isDarkPaperActive ? 'bg-[var(--bg-surface)]' : 'bg-white'
+      }`}
+    >
+      <img
+        key={retryKey}
+        src={retryKey > 0 ? `${src}${src.includes('?') ? '&' : '?'}r=${retryKey}` : src}
+        alt={alt}
+        draggable={false}
+        onError={() => setHasError(true)}
+        className={`w-full h-auto block select-none ${
+          isDarkPaperActive ? 'exam-paper-dark-invert' : ''
+        }`}
+        loading="lazy"
+      />
+    </div>
+  );
+};
 
 interface SplitViewerProps {
   question: QuestionItem | null;
@@ -230,18 +285,6 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [question, isMcq, isMath, isFullQuestionOpen, isMcqAnsweredCorrectly, handleMcqSelect]);
 
-  useEffect(() => {
-    if (!isFullQuestionOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setIsFullQuestionOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullQuestionOpen]);
-
   if (!question) {
     return (
       <main className="flex-1 flex items-center justify-center bg-[var(--bg-paper)] text-[var(--ink-muted)]">
@@ -324,26 +367,26 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                 mobileTab === 'ms' || isMcqAnsweredCorrectly
                   ? 'inline-flex'
                   : 'hidden md:inline-flex'
-              } items-center gap-1 px-1.5 py-0.5 rounded bg-[#F0FDF4] dark:bg-emerald-500/20 border border-[#BBF7D0] dark:border-emerald-500/40 text-[#15803D] dark:text-[#4ADE80] text-xs font-bold shrink-0`}
+              } items-center gap-1 px-1.5 py-0.5 rounded bg-[#F0FDF4] dark:bg-emerald-500/20 border border-[#BBF7D0] dark:border-emerald-500/40 text-[#15803D] dark:text-[#4ADE80] text-[11px] font-semibold font-mono shrink-0`}
             >
-              <span className="text-[9px] uppercase tracking-wider">Key:</span>
-              <span className="font-mono text-white bg-[#15803D] dark:bg-emerald-600 px-1 py-0.5 rounded text-[10px] font-bold">
-                [{normalizedKey}]
-              </span>
+              Key {normalizedKey}
             </span>
           )}
 
           {/* Paper Series & Year */}
-          <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs text-[var(--ink-secondary)] shrink-0 font-medium tabular-nums">
-            <Calendar className="w-3 h-3 text-[var(--ink-caption)]" />
+          <span className="hidden md:inline text-xs text-[var(--ink-muted)] shrink-0 font-medium tabular-nums">
             {question.series && question.year && question.series.includes(String(question.year))
               ? question.series
               : `${question.series || question.session} ${question.year}`}
           </span>
 
+          <span aria-hidden="true" className="hidden md:inline text-[var(--border-strong)]">
+            ·
+          </span>
+
           {/* Cleanly Truncated Topic & Subtopic */}
           <span
-            className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden sm:inline max-w-xs xl:max-w-sm"
+            className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden sm:inline max-w-xs xl:max-w-md"
             title={
               question.relatedSubtopics && question.relatedSubtopics.length > 0
                 ? `${question.subtopic || question.topic}\nRelated: ${question.relatedSubtopics.join('; ')}`
@@ -354,17 +397,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             {question.subtopic || question.topic}
           </span>
 
-          {question.relatedSubtopics && question.relatedSubtopics.length > 0 && (
-            <span
-              className="hidden lg:inline-flex items-center text-[10px] px-1.5 py-0.5 rounded font-medium bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 cursor-help"
-              title={`Related subtopics:\n${question.relatedSubtopics.join('\n')}`}
-            >
-              +{question.relatedSubtopics.length} related
-            </span>
-          )}
-
           {question.hasStem && (
-            <span className="hidden 2xl:inline-flex items-center gap-1 text-[9px] text-[var(--ink-secondary)] px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] shrink-0">
+            <span className="hidden 2xl:inline-flex items-center gap-1 text-[10px] text-[var(--ink-muted)] px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] shrink-0">
               <Paperclip className="w-2.5 h-2.5 text-[var(--ink-muted)]" />
               Stem
             </span>
@@ -467,8 +501,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             badgeText={`${question.marks} ${question.marks === 1 ? 'Mark' : 'Marks'}`}
             badgeColor={subjectTheme.badgeColor}
             activeSubject={activeSubject}
-            placeholderTitle="Question Image Not Available"
-            placeholderMessage="Could not load the question image asset."
+            placeholderTitle="Question image unavailable"
+            placeholderMessage="Couldn't load this question image."
             enableAnnotation={true}
             questionId={question.id}
             paperCitation={`${question.unitCode || question.unit} · ${
@@ -557,18 +591,18 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                       {isMcqAnsweredCorrectly ? (
                         <>
                           <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                          <span>Correct! Option [{normalizedKey}] is the right answer.</span>
+                          <span>Correct — answer is {normalizedKey}.</span>
                         </>
                       ) : isMarkSchemeVisible ? (
                         <>
                           <X className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                          <span>Incorrect. Option [{normalizedKey}] is the correct answer.</span>
+                          <span>Incorrect — answer is {normalizedKey}.</span>
                         </>
                       ) : (
                         <>
                           <X className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                           <span>
-                            Incorrect{mcqAttempts > 0 ? ` (Attempt ${mcqAttempts})` : ''} — try another option or reveal the answer!
+                            Incorrect{mcqAttempts > 0 ? ` (attempt ${mcqAttempts})` : ''} — try another option or check the mark scheme.
                           </span>
                         </>
                       )}
@@ -619,15 +653,15 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             title="Mark Scheme"
             badgeText={
               mcqAnswer
-                ? `Key: [${mcqAnswer.toUpperCase()}]`
+                ? `Answer: ${mcqAnswer.toUpperCase()}`
                 : qType === 'mcq'
                 ? 'MCQ Key'
-                : 'Answers'
+                : undefined
             }
             badgeColor={qType === 'mcq' ? 'purple' : 'emerald'}
             activeSubject={activeSubject}
-            placeholderTitle="Mark Scheme Pending"
-            placeholderMessage="This question's mark scheme row is either still processing or was not included in the sample pages."
+            placeholderTitle="Mark scheme unavailable"
+            placeholderMessage="The mark scheme isn't available for this question."
             enableAnnotation={true}
             questionId={`${question.id}-ms`}
             paperCitation={`${question.unitCode || question.unit} · ${
@@ -644,17 +678,17 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           onClick={onPrevQuestion}
           disabled={!hasPrev}
           className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] text-xs font-semibold disabled:opacity-30 disabled:pointer-events-none transition-colors"
-          title="Previous Question [ArrowLeft or []"
+          title="Previous Question (Left Arrow or K)"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           <span>Prev</span>
-          <kbd className="hidden lg:inline-block kbd-keycap">K</kbd>
+          <kbd className="hidden lg:inline-block kbd-keycap">&larr;</kbd>
         </button>
 
         <button
           type="button"
           onClick={onToggleMarkScheme}
-          title={isMarkSchemeVisible ? 'Hide Mark Scheme [Space or M]' : 'Show Mark Scheme [Space or M]'}
+          title={isMarkSchemeVisible ? 'Hide Mark Scheme (Space or M)' : 'Show Mark Scheme (Space or M)'}
           className={`flex items-center gap-2 px-5 py-1.5 rounded-lg font-semibold text-xs transition-colors border ${
             isMarkSchemeVisible
               ? 'bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-hairline)]'
@@ -672,7 +706,15 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               <span>Show Mark Scheme</span>
             </>
           )}
-          <kbd className="kbd-keycap">Space</kbd>
+          <kbd
+            className={
+              isMarkSchemeVisible
+                ? 'kbd-keycap'
+                : 'inline-flex items-center justify-center rounded px-1.5 py-0.5 font-mono text-[10px] leading-none bg-white/15 dark:bg-slate-900/20 border border-white/25 dark:border-slate-900/25 text-current'
+            }
+          >
+            Space
+          </kbd>
         </button>
 
         <button
@@ -680,10 +722,10 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           onClick={onNextQuestion}
           disabled={!hasNext}
           className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] border border-[var(--border-hairline)] text-xs font-semibold disabled:opacity-30 disabled:pointer-events-none transition-colors"
-          title="Next Question [ArrowRight or ]]"
+          title="Next Question (Right Arrow or J)"
         >
           <span>Next</span>
-          <kbd className="hidden lg:inline-block kbd-keycap">J</kbd>
+          <kbd className="hidden lg:inline-block kbd-keycap">&rarr;</kbd>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -841,21 +883,11 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                       </button>
                     </div>
                     {/* Image strictly isolated inside .exam-paper-surface */}
-                    <div
-                      className={`exam-paper-surface rounded-lg overflow-hidden border border-[var(--border-hairline)] ${
-                        isDarkPaperActive ? 'bg-[var(--bg-surface)]' : 'bg-white'
-                      }`}
-                    >
-                      <img
-                        src={resolveQuestionImageUrl(sub, activeSubject)}
-                        alt={`Question ${sub.questionNumber}`}
-                        draggable={false}
-                        className={`w-full h-auto block select-none ${
-                          isDarkPaperActive ? 'exam-paper-dark-invert' : ''
-                        }`}
-                        loading="lazy"
-                      />
-                    </div>
+                    <SubpartImage
+                      src={resolveQuestionImageUrl(sub, activeSubject)}
+                      alt={`Question ${sub.questionNumber}`}
+                      isDarkPaperActive={isDarkPaperActive}
+                    />
                   </div>
                 );
               })}

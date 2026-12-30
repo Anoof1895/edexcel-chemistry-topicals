@@ -77,9 +77,9 @@
   --subject-biology-bg: #F0FDF4;
   --subject-biology-border: #BBF7D0;
 
-  --subject-cs: #4338CA;
-  --subject-cs-bg: #EEF2FF;
-  --subject-cs-border: #C7D2FE;
+  --subject-cs: #0F766E;
+  --subject-cs-bg: #F0FDFA;
+  --subject-cs-border: #99F6E4;
 
   --subject-dhivehi: #9F1239;
   --subject-dhivehi-bg: #FFF1F2;
@@ -143,9 +143,9 @@
   --subject-biology-bg: rgba(34, 197, 94, 0.16);
   --subject-biology-border: rgba(74, 222, 128, 0.35);
 
-  --subject-cs: #818CF8;
-  --subject-cs-bg: rgba(99, 102, 241, 0.16);
-  --subject-cs-border: rgba(129, 140, 248, 0.35);
+  --subject-cs: #2DD4BF;
+  --subject-cs-bg: rgba(20, 184, 166, 0.16);
+  --subject-cs-border: rgba(45, 212, 191, 0.35);
 
   --subject-dhivehi: #FB7185;
   --subject-dhivehi-bg: rgba(244, 63, 94, 0.16);

@@ -932,7 +932,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
 
               <div className="p-3 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-muted)]">Matching Pool:</span>
+                <span className="text-[var(--ink-muted)]">Matching questions:</span>
                 <span className="font-semibold text-[var(--ink-primary)] font-mono tabular-nums">
                   <span className={subjectTheme.textClass}>{totalFiltered}</span> questions ·{' '}
                   <span className="text-[#15803D] dark:text-[#4ADE80]">{totalMarks}</span> marks

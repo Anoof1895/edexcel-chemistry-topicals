@@ -186,7 +186,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       // 1. Navigation / Views
       {
         id: 'nav-topical-active',
-        title: `Open ${activeSubjectLabel} Topical Explorer`,
+        title: `Open ${activeSubjectLabel} Practice Questions`,
         subtitle: 'Browse past paper questions by unit, topic, and year',
         category: 'Navigation / Views',
         keywords: `topicals explorer questions ${activeSubject} browse practice`,
@@ -197,8 +197,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav-test-maker-active',
-        title: `Open ${activeSubjectLabel} Custom Test Maker`,
-        subtitle: 'Auto-generate or build custom printable PDF mock exams',
+        title: `Open ${activeSubjectLabel} Test Maker`,
+        subtitle: 'Build or generate printable PDF mock papers',
         category: 'Navigation / Views',
         keywords: `test maker mock exam builder generator pdf ${activeSubject}`,
         icon: <FileText className="w-4 h-4" />,
@@ -208,8 +208,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav-data-booklet',
-        title: 'Toggle Official Data Booklet & Formula Sheet',
-        subtitle: 'Pearson Edexcel IAL constants, equations, periodic table & Φ(z)',
+        title: 'Toggle Data & Formulae',
+        subtitle: 'Constants, equations, periodic table & statistical tables',
         category: 'Navigation / Views',
         keywords: 'data booklet formula sheet periodic table constants equations yellow booklet',
         icon: <BookOpen className="w-4 h-4" />,
@@ -219,8 +219,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav-home',
-        title: 'Go to Subject Portal (Home)',
-        subtitle: 'Overview of Chemistry, Physics & Mathematics archives',
+        title: 'Go to Home',
+        subtitle: 'All Edexcel IAL subjects and progress overview',
         category: 'Navigation / Views',
         keywords: 'home portal dashboard overview landing',
         icon: <Home className="w-4 h-4" />,
@@ -288,7 +288,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Reset unit, subtopic, year, session, and search filters',
         category: 'Quick Actions',
         keywords: 'clear reset filters all questions show all',
-        icon: <FilterX className="w-4 h-4 text-rose-400" />,
+        icon: <FilterX className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
         action: () => executeAndClose(onResetFilters),
       },
     ];
@@ -297,10 +297,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       baseItems.push({
         id: 'act-toggle-ms',
         title: 'Toggle Mark Scheme / Split View',
-        subtitle: 'Show or hide the official Pearson mark scheme side-by-side',
+        subtitle: 'Show or hide the mark scheme side by side',
         category: 'Quick Actions',
         keywords: 'toggle mark scheme answer split view show hide',
-        icon: <Eye className="w-4 h-4 text-emerald-400" />,
+        icon: <Eye className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
         shortcut: 'Space',
         action: () => executeAndClose(onToggleMarkScheme),
       });
@@ -313,7 +313,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Jump to your saved & bookmarked questions in Topical Explorer',
         category: 'Quick Actions',
         keywords: 'bookmarks saved starred filter review',
-        icon: <Bookmark className="w-4 h-4 text-amber-400" />,
+        icon: <Bookmark className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
         action: () => executeAndClose(onToggleBookmarkedOnly),
       });
     }

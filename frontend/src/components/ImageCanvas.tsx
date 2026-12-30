@@ -139,7 +139,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
   badgeColor = 'orange',
   extraBadge,
   placeholderTitle = 'No image available',
-  placeholderMessage = 'Mark scheme for this question is not available in the sample paper.',
+  placeholderMessage = "The mark scheme isn't available for this question.",
   children,
   enableAnnotation = false,
   questionId,
@@ -1282,8 +1282,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={openLightbox}
-              aria-label="Open full-screen lightbox"
-              title="Full-screen Lightbox (inspect intricate mechanisms & graphs)"
+              aria-label="Open full-screen view"
+              title="Full screen"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] transition-colors"
               style={{ color: 'var(--subject-accent)' }}
             >
@@ -1329,7 +1329,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Retry Loading Asset</span>
+                <span>Try again</span>
               </button>
             )}
           </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { X, Award, Clock, Compass } from 'lucide-react';
+import { X, Award, Clock } from 'lucide-react';
 import { MockExamPreset } from '../types';
 
 interface FullPaperPresetsModalProps {
@@ -45,7 +45,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Official Pearson Edexcel IAL Presets"
+      aria-labelledby="presets-modal-title"
       onClick={onClose}
       className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/50"
     >
@@ -66,14 +66,14 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-editorial text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2 flex-wrap">
-                Official Pearson Edexcel IAL Presets
-                <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${accentClasses.bgLight} ${accentClasses.text} ${accentClasses.border}`}>
-                  Full Unit Papers
-                </span>
+              <h3
+                id="presets-modal-title"
+                className="font-editorial text-lg font-semibold text-[var(--ink-primary)]"
+              >
+                Paper Presets
               </h3>
               <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                Generate complete unit paper simulations calibrated to official Edexcel IAL mark totals and time allocations.
+                Generate a full-length unit paper matching official mark totals and timings.
               </p>
             </div>
           </div>
@@ -99,7 +99,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
                   onApplyPreset(preset);
                   onClose();
                 }}
-                className={`group p-3.5 rounded-lg border text-left cursor-pointer transition-colors ${
+                className={`group w-full flex flex-col justify-between p-3.5 rounded-lg border text-left cursor-pointer transition-colors ${
                   isSelected
                     ? `${accentClasses.bgLight} ${accentClasses.border}`
                     : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
@@ -133,10 +133,9 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
         </div>
 
         {/* Modal Footer Note */}
-        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--ink-muted)]">
-          <span className="flex items-center gap-1.5">
-            <Compass className={`w-3.5 h-3.5 ${accentClasses.text}`} />
-            Randomizes authentic questions while preserving unit topic distribution.
+        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+          <span>
+            Picks random past paper questions matching the unit&apos;s topic balance.
           </span>
           <button
             type="button"

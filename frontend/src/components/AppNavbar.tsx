@@ -194,7 +194,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
 
   return (
     <>
-      <header className="w-full max-w-full h-14 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-2.5 sm:px-4 lg:px-4 xl:px-5 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5 select-none shrink-0 relative z-50 transition-colors">
+      <header className="w-full max-w-full h-14 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-2.5 sm:px-4 lg:px-4 xl:px-5 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5 select-none shrink-0 relative z-50">
         {/* Crisp 2px solid top accent rule inside a subject view */}
         {currentView !== 'home' && (
           <div
@@ -224,7 +224,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
             type="button"
             onClick={() => handleNavClick('home')}
             className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group min-w-0 shrink-0 text-left focus-visible:outline-none"
-            title="Go to Edexcel IAL Portal"
+            title="Go to Edexcel IAL Home"
           >
             <span className="font-editorial text-[14px] sm:text-[17px] lg:text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] shrink-0 whitespace-nowrap">
               Edexcel IAL
@@ -242,7 +242,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
         {/* Center Group: Desktop Navigation Tabs + Compact Utility Actions (>= 1024px) */}
         <div className="hidden lg:flex h-full shrink-0 flex-nowrap items-center justify-center gap-1.5 xl:gap-2.5">
           <nav
-            aria-label="Primary Workspace Navigation"
+            aria-label="Primary Navigation"
             className="flex items-center h-full gap-0.5 xl:gap-1.5 shrink-0"
           >
             <button
@@ -256,7 +256,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
               }`}
             >
               <Home className="w-3.5 h-3.5 shrink-0" />
-              <span>Portal</span>
+              <span>Home</span>
               {currentView === 'home' && (
                 <span
                   aria-hidden="true"
@@ -360,7 +360,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             title={
               theme === 'dark'
-                ? 'Switch to Light Editorial Mode'
+                ? 'Switch to Light Mode'
                 : 'Switch to Dark Mode'
             }
             className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] transition-colors"
@@ -405,12 +405,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                           <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                             {user.email}
                           </p>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                            <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
-                              Cloud Sync Active
-                            </span>
-                          </div>
+                          <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                            Signed in
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -524,7 +521,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                   className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
                 >
                   <Home className="w-3.5 h-3.5" />
-                  <span>Edexcel IAL Portal</span>
+                  <span>All Subjects</span>
                   <ChevronRight className="w-3.5 h-3.5 ml-auto" />
                 </button>
               </div>
@@ -584,12 +581,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                         <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                           {user.email}
                         </p>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                          <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
-                            Cloud Sync Active
-                          </span>
-                        </div>
+                        <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                          Signed in
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -688,12 +682,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                     <p className="text-xs font-semibold text-[var(--ink-primary)] truncate">
                       {user.email}
                     </p>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
-                        Cloud Sync Active
-                      </span>
-                    </div>
+                    <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                      Signed in
+                    </p>
                   </div>
                 </div>
                 <button
@@ -725,8 +716,8 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
 
             {/* Subject Switcher Row for Mobile (3 Edexcel IAL Subjects) */}
             <div className="p-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2 px-1">
-                Select IAL Subject
+              <p className="text-[11px] font-medium text-[var(--ink-muted)] mb-2 px-1">
+                Subjects
               </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {subjectList.map(({ subject, label, count, view, Icon, theme: sTheme }) => {
@@ -768,9 +759,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
             >
               <Home className="w-5 h-5" />
               <div className="flex flex-col text-left">
-                <span>Portal Dashboard</span>
+                <span>Home</span>
                 <span className="text-[11px] opacity-75 font-normal">
-                  Specification overview &amp; quick navigation
+                  All subjects &amp; progress overview
                 </span>
               </div>
             </button>
@@ -832,7 +823,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                   <div className="flex flex-col text-left">
                     <span>Data &amp; Formulae</span>
                     <span className="text-[11px] text-[var(--ink-muted)] font-normal">
-                      Official Pearson IAL constants &amp; equations
+                      Constants, equations &amp; reference tables
                     </span>
                   </div>
                 </div>
@@ -852,9 +843,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
                   <Moon className="w-5 h-5 text-[var(--ink-secondary)]" />
                 )}
                 <div className="flex flex-col text-left">
-                  <span>Theme Appearance</span>
+                  <span>Theme</span>
                   <span className="text-[11px] text-[var(--ink-muted)] font-normal">
-                    Switch to {theme === 'dark' ? 'Light Editorial' : 'Dark Mode'}
+                    Switch to {theme === 'dark' ? 'Light' : 'Dark'} mode
                   </span>
                 </div>
               </div>

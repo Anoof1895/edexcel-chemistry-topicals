@@ -91,7 +91,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           // If Supabase has email confirmation enabled
           if (data?.user && !data.session) {
             setSuccessMessage(
-              'Account created! A confirmation link has been sent to your email.'
+              'Account created. Check your email for a confirmation link.'
             );
           } else {
             onClose();
@@ -141,10 +141,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
             <div>
               <h3 id="auth-modal-title" className="font-editorial font-semibold text-base text-[var(--ink-primary)] leading-tight">
-                {tab === 'signin' ? 'Sign In to Edexcel IAL' : 'Create Free Account'}
+                {tab === 'signin' ? 'Sign in to Edexcel IAL' : 'Create an account'}
               </h3>
               <p className="text-[11px] text-[var(--ink-muted)]">
-                Sync bookmarks &amp; progress across devices
+                Sync bookmarks and progress across devices
               </p>
             </div>
           </div>
@@ -249,7 +249,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Divider */}
           <div className="relative flex items-center justify-center my-2">
             <div className="border-t border-[var(--border-hairline)] w-full" />
-            <span className="bg-[var(--bg-surface)] px-3 text-[10px] uppercase font-semibold tracking-wider text-[var(--ink-muted)] absolute">
+            <span className="bg-[var(--bg-surface)] px-3 text-[11px] font-medium text-[var(--ink-muted)] absolute">
               or with email
             </span>
           </div>
@@ -306,7 +306,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <span>{tab === 'signin' ? 'Signing In...' : 'Creating Account...'}</span>
                 </>
               ) : (
-                <span>{tab === 'signin' ? 'Sign In to Account' : 'Create Free Account'}</span>
+                <span>{tab === 'signin' ? 'Sign In' : 'Create Account'}</span>
               )}
             </button>
           </form>

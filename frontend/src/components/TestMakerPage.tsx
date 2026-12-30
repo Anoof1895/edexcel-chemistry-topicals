@@ -17,7 +17,6 @@ import {
   AlertCircle,
   X,
   Eye,
-  Sparkles,
   Zap,
   ChevronDown,
   Shuffle,
@@ -770,12 +769,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       if (relaxedConstraints.length > 0 || actualMarks !== preset.targetMarks) {
         const reasonText =
           relaxedConstraints.length > 0
-            ? `Relaxed constraints: ${relaxedConstraints.join(', ')}`
-            : `Closest valid total: ${actualMarks}m / ${preset.targetMarks}m`;
+            ? `Adjusted filters slightly: ${relaxedConstraints.join(', ')}`
+            : `Closest match: ${actualMarks}m / ${preset.targetMarks}m`;
         showGeneratorWarning(reasonText);
       }
     } else {
-      showGeneratorWarning('No questions matched constraints for this preset.');
+      showGeneratorWarning('Not enough matching questions for this preset.');
     }
   };
 
@@ -833,8 +832,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     if (relaxedConstraints.length > 0 || actualMarks !== neededMarks) {
       const reasonText =
         relaxedConstraints.length > 0
-          ? `Relaxed constraints: ${relaxedConstraints.join(', ')}`
-          : `Added closest valid total (+${actualMarks}m / +${neededMarks}m).`;
+          ? `Adjusted filters slightly: ${relaxedConstraints.join(', ')}`
+          : `Added closest match (+${actualMarks}m / +${neededMarks}m).`;
       showGeneratorWarning(reasonText);
     }
   };
@@ -886,8 +885,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     if (relaxedConstraints.length > 0 || actualMarks !== targetMarks) {
       const reasonText =
         relaxedConstraints.length > 0
-          ? `Relaxed constraints: ${relaxedConstraints.join(', ')}`
-          : `Closest valid total (${actualMarks}m / ${targetMarks}m).`;
+          ? `Adjusted filters slightly: ${relaxedConstraints.join(', ')}`
+          : `Closest match (${actualMarks}m / ${targetMarks}m).`;
       showGeneratorWarning(reasonText);
     }
   };
@@ -1561,7 +1560,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                Answers
+                Mark Scheme
               </button>
             </div>
 
@@ -1616,7 +1615,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     badgeText={`${activePreviewQuestion.marks}m`}
                     badgeColor={subjectTheme.badgeColor}
                     activeSubject={activeSubject}
-                    placeholderTitle="Question crop missing"
+                    placeholderTitle="Question image unavailable"
                     enableAnnotation={true}
                     questionId={activePreviewQuestion.id}
                     paperCitation={`${formatPaperSeriesYear(activePreviewQuestion)} · Q${activePreviewQuestion.questionNumber}`}
@@ -1635,11 +1634,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   <ImageCanvas
                     src={resolveMarkSchemeImageUrl(activePreviewQuestion)}
                     title="Mark Scheme"
-                    badgeText="Answers"
                     badgeColor="emerald"
                     activeSubject={activeSubject}
-                    placeholderTitle="Mark Scheme not indexed"
-                    placeholderMessage="Official mark scheme slice not found for this item."
+                    placeholderTitle="Mark scheme unavailable"
+                    placeholderMessage="The mark scheme isn't available for this question."
                     paperCitation={`${formatPaperSeriesYear(activePreviewQuestion)} · Q${activePreviewQuestion.questionNumber}`}
                   />
                 </div>
@@ -1700,9 +1698,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         {/* Cart Header */}
         <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0 max-h-[60%] overflow-y-auto">
           <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)] flex items-center gap-2">
-              <FileText className={`w-4 h-4 ${subjectTheme.textClass}`} />
-              Custom Exam Cart
+            <h3 className="text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <FileText className={`w-3.5 h-3.5 ${subjectTheme.textClass}`} />
+              Paper Cart
             </h3>
             <div className="flex items-center gap-2">
               {cartQuestionIds.length > 0 && (
@@ -1939,7 +1937,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             </div>
           </div>
 
-          {/* Smart Auto-Generate Mock Exam Panel */}
+          {/* Auto-Generate Mock Exam Panel */}
           <div className="rounded-lg bg-[var(--bg-inset)] p-2.5 border border-[var(--border-hairline)]">
             <button
               type="button"
@@ -1951,7 +1949,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   <Zap className="w-3.5 h-3.5" />
                 </span>
                 <span className="text-xs font-semibold text-[var(--ink-primary)] tracking-tight">
-                  Smart Auto-Generate
+                  Auto-Generate
                 </span>
                 {lastGeneratedInfo && (
                   <span className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded ${accentClasses.bgLight} ${accentClasses.text} border ${accentClasses.border}`}>
@@ -1968,59 +1966,6 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
             {isSmartGenerateOpen && (
               <div className="mt-2.5 space-y-2 pt-2 border-t border-[var(--border-hairline)]">
-                {/* Target Marks Presets */}
-                <div>
-                  <div className="flex items-center justify-between text-[10px] text-[var(--ink-muted)] font-medium mb-1">
-                    <span>Target Paper Marks</span>
-                    <span className={`font-mono tabular-nums font-semibold ${accentClasses.text}`}>
-                      {targetMarks} marks
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {(isMath
-                      ? [
-                          { marks: 25, label: '25m', desc: 'Mini Quiz' },
-                          { marks: 40, label: '40m', desc: 'Half Paper' },
-                          { marks: 75, label: '75m', desc: 'Full Paper' },
-                          { marks: 100, label: '100m', desc: 'Extended' },
-                        ]
-                      : [
-                          { marks: 25, label: '25m', desc: 'Mini Quiz' },
-                          { marks: 50, label: '50m', desc: 'Unit 3/6' },
-                          { marks: 80, label: '80m', desc: 'AS Paper' },
-                          { marks: 90, label: '90m', desc: 'IA2 Paper' },
-                        ]
-                    ).map((preset) => (
-                      <button
-                        key={preset.marks}
-                        type="button"
-                        onClick={() => {
-                          setTargetMarks(preset.marks);
-                          setIsCustomTargetOpen(false);
-                        }}
-                        className={`py-1.5 px-1 rounded-md text-center transition-colors border ${
-                          targetMarks === preset.marks
-                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
-                            : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
-                        }`}
-                      >
-                        <div className="text-[11px] font-mono tabular-nums font-bold leading-tight">
-                          {preset.label}
-                        </div>
-                        <div
-                          className={`text-[8.5px] leading-tight truncate mt-0.5 ${
-                            targetMarks === preset.marks
-                              ? 'opacity-80'
-                              : 'text-[var(--ink-muted)]'
-                          }`}
-                        >
-                          {preset.desc}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Exam Structure Selector (Chemistry & Physics only) */}
                 {!isMath && (
                   <div>
@@ -2101,13 +2046,13 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   >
                     {totalCartMarks < targetMarks && totalCartMarks > 0 ? (
                       <>
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Zap className="w-3.5 h-3.5" />
                         <span>Fill Remaining ({targetMarks - totalCartMarks}m)</span>
                       </>
                     ) : (
                       <>
                         <Zap className="w-3.5 h-3.5" />
-                        <span>Generate Test ({targetMarks}m)</span>
+                        <span>Generate Paper ({targetMarks}m)</span>
                       </>
                     )}
                   </button>
@@ -2123,25 +2068,25 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     </button>
                   )}
                 </div>
-
-                {/* Official Edexcel IAL Presets Trigger */}
-                <button
-                  type="button"
-                  onClick={() => setIsPresetsModalOpen(true)}
-                  className="w-full py-1.5 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium text-[11px] flex items-center justify-between transition-colors"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Award className={`w-3.5 h-3.5 ${accentClasses.text}`} />
-                    <span>Official Edexcel Unit Presets</span>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--ink-muted)]">
-                    <span>Full Papers</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </span>
-                </button>
               </div>
             )}
           </div>
+
+          {/* Paper Presets Trigger (always visible, matching Cambridge) */}
+          <button
+            type="button"
+            onClick={() => setIsPresetsModalOpen(true)}
+            className="w-full py-1.5 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium text-[11px] flex items-center justify-between transition-colors"
+          >
+            <div className="flex items-center gap-1.5">
+              <Award className={`w-3.5 h-3.5 ${accentClasses.text}`} />
+              <span>Paper Presets</span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--ink-muted)]">
+              <span>Full Papers</span>
+              <ChevronRight className="w-3 h-3" />
+            </span>
+          </button>
         </div>
 
         {/* Selected Questions Reorderable List (with HTML5 Drag-and-Drop) */}
@@ -2150,10 +2095,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             <div className="h-full flex flex-col items-center justify-center text-center p-4 text-[var(--ink-muted)]">
               <FileText className="w-7 h-7 text-[var(--ink-muted)] mb-1.5" />
               <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-                Your Exam Cart is Empty
+                No questions selected yet
               </p>
               <p className="text-[11px] text-[var(--ink-muted)] mt-1 max-w-[14rem]">
-                Search questions and click &quot;Add&quot; or use Smart Auto-Generate to assemble your test.
+                Add questions from the left or use Auto-Generate to build a paper.
               </p>
             </div>
           ) : (

@@ -1162,7 +1162,7 @@ export const App: React.FC = () => {
         <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-paper)] text-[var(--ink-muted)] gap-3 relative z-10">
           <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--subject-accent)' }} />
           <p className="text-sm font-medium">
-            Loading {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} past papers &amp; topical taxonomy...
+            Loading {activeSubject === 'physics' ? 'Physics' : activeSubject === 'mathematics' ? 'Mathematics' : 'Chemistry'} questions...
           </p>
         </div>
       ) : datasetError && currentView !== 'home' && questions.length === 0 ? (

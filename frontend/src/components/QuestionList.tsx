@@ -146,7 +146,7 @@ export function sortQuestionsLatestFirst(a: QuestionItem, b: QuestionItem): numb
   return rawQNumA.localeCompare(rawQNumB, undefined, { numeric: true, sensitivity: 'base' });
 }
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 
 function getPaginationItems(current: number, total: number): (number | '...')[] {
   if (total <= 6) {
@@ -479,8 +479,8 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                     <span>{paperInfo}</span>
                   </div>
 
-                  {/* Subtopic Badges */}
-                  <div className="mt-1.5 flex flex-col gap-1">
+                  {/* Subtopic */}
+                  <div className="mt-1.5">
                     <div
                       className={`transition-colors ${
                         isSelected
@@ -498,30 +498,20 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                       </span>
                     </div>
 
-                    {relatedList.length > 0 && (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {relatedList.slice(0, isSelected ? 3 : 2).map((s, sIdx) => {
-                          const isMatchedSecondary =
-                            isSecondaryFilterMatch && selectedSubtopics.includes(s);
-                          return (
+                    {isSecondaryFilterMatch && relatedList.length > 0 && (
+                      <div className="flex items-center gap-1 flex-wrap mt-1">
+                        {relatedList
+                          .filter((s) => selectedSubtopics.includes(s))
+                          .slice(0, 2)
+                          .map((s, sIdx) => (
                             <span
                               key={sIdx}
-                              title={`Related concept: ${s}`}
-                              className={`inline-flex items-center text-[9px] font-normal px-1.5 py-0.5 rounded border truncate max-w-[200px] ${
-                                isMatchedSecondary
-                                  ? `${qTheme.badgeClass} font-medium`
-                                  : 'bg-[var(--bg-inset)] text-[var(--ink-muted)] border-[var(--border-hairline)]'
-                              }`}
+                              title={`Related topic: ${s}`}
+                              className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded border truncate max-w-[200px] ${qTheme.badgeClass}`}
                             >
-                              +{cleanSubtopic(s)}
+                              {cleanSubtopic(s)}
                             </span>
-                          );
-                        })}
-                        {!isSelected && relatedList.length > 2 && (
-                          <span className="text-[9px] text-[var(--ink-caption)] font-mono">
-                            +{relatedList.length - 2} more
-                          </span>
-                        )}
+                          ))}
                       </div>
                     )}
                   </div>
@@ -540,12 +530,6 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                       <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                       <span>{statusCfg.label}</span>
                     </button>
-
-                    {isSelected && (
-                      <span className="text-[9px] font-mono text-[var(--ink-caption)] hidden sm:inline">
-                        <kbd className="kbd-keycap">J</kbd>/<kbd className="kbd-keycap">K</kbd> nav
-                      </span>
-                    )}
                   </div>
                 </div>
               );
