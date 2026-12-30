@@ -1190,8 +1190,15 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
           </span>
           {badgeText && (
             <span
-              className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 font-mono tabular-nums whitespace-nowrap ${getBadgeClass()}`}
+              className={`text-xs font-medium tabular-nums whitespace-nowrap shrink-0 ${
+                badgeColor === 'emerald'
+                  ? 'text-[#15803D] dark:text-[#4ADE80]'
+                  : badgeColor === 'purple'
+                  ? 'text-[#7E22CE] dark:text-[#C084FC]'
+                  : 'text-[var(--ink-muted)]'
+              }`}
             >
+              <span aria-hidden="true" className="mr-1.5 text-[var(--border-strong)]">&middot;</span>
               {badgeText}
             </span>
           )}

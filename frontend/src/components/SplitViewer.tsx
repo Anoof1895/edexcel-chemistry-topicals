@@ -303,7 +303,6 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
 
   const isMcqAnswerRevealed = isMarkSchemeVisible || mobileTab === 'ms' || isMcqAnsweredCorrectly;
 
-  const subjectQBadgeClass = subjectTheme.badgeClass;
   const subjectUnitTextClass = subjectTheme.textClass;
 
   return (
@@ -331,9 +330,9 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             </span>
           </button>
 
-          {/* Question ID Badge (>= 1024px) */}
+          {/* Question ID & Metadata (editorial middot typography, zero pill soup) */}
           <span
-            className={`hidden lg:inline-flex font-mono tabular-nums font-bold text-xs tracking-tight px-2 py-0.5 rounded border shrink-0 ${subjectQBadgeClass}`}
+            className={`hidden lg:inline font-mono tabular-nums font-bold text-xs tracking-tight shrink-0 ${subjectUnitTextClass}`}
           >
             Q
             {question.questionNumber ||
@@ -342,36 +341,36 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               ''}
           </span>
 
-          {/* Marks Badge */}
-          <span className="font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] text-xs font-semibold shrink-0">
+          <span aria-hidden="true" className="hidden lg:inline text-[var(--border-strong)]">&middot;</span>
+
+          <span className="font-mono tabular-nums text-xs font-medium text-[var(--ink-secondary)] shrink-0">
             {question.marks}m
           </span>
 
-          {/* Question Type Badge */}
           {!isMath && (
-            <span
-              className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${
-                qType === 'mcq'
-                  ? 'bg-[#FAF5FF] dark:bg-purple-500/15 text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-purple-400/35'
-                  : 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-blue-400/35'
-              }`}
-            >
-              {qType === 'mcq' ? 'MCQ' : 'Theory'}
-            </span>
+            <>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+              <span className="text-xs font-medium text-[var(--ink-muted)] shrink-0">
+                {qType === 'mcq' ? 'MCQ' : 'Theory'}
+              </span>
+            </>
           )}
 
-          {/* MCQ Answer Key Badge - anti-spoiler: hidden when MS hidden & unanswered */}
+          {/* MCQ Answer Key - anti-spoiler: hidden when MS hidden & unanswered */}
           {isMcq && mcqAnswer && isMcqAnswerRevealed && (
             <span
               className={`${
                 mobileTab === 'ms' || isMcqAnsweredCorrectly
                   ? 'inline-flex'
                   : 'hidden md:inline-flex'
-              } items-center gap-1 px-1.5 py-0.5 rounded bg-[#F0FDF4] dark:bg-emerald-500/20 border border-[#BBF7D0] dark:border-emerald-500/40 text-[#15803D] dark:text-[#4ADE80] text-[11px] font-semibold font-mono shrink-0`}
+              } items-center gap-1.5 text-xs font-semibold font-mono text-[#15803D] dark:text-[#4ADE80] shrink-0`}
             >
-              Key {normalizedKey}
+              <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+              <span>Key {normalizedKey}</span>
             </span>
           )}
+
+          <span aria-hidden="true" className="hidden md:inline text-[var(--border-strong)]">&middot;</span>
 
           {/* Paper Series & Year */}
           <span className="hidden md:inline text-xs text-[var(--ink-muted)] shrink-0 font-medium tabular-nums">
@@ -381,7 +380,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           </span>
 
           <span aria-hidden="true" className="hidden md:inline text-[var(--border-strong)]">
-            ·
+            &middot;
           </span>
 
           {/* Cleanly Truncated Topic & Subtopic */}
@@ -398,9 +397,9 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           </span>
 
           {question.hasStem && (
-            <span className="hidden 2xl:inline-flex items-center gap-1 text-[10px] text-[var(--ink-muted)] px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] shrink-0">
-              <Paperclip className="w-2.5 h-2.5 text-[var(--ink-muted)]" />
-              Stem
+            <span className="hidden 2xl:inline-flex items-center gap-1 text-xs text-[var(--ink-muted)] shrink-0">
+              <Paperclip className="w-3 h-3 text-[var(--ink-caption)]" />
+              <span>Stem</span>
             </span>
           )}
 
@@ -498,7 +497,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           <ImageCanvas
             src={questionImagePath}
             title={`Question ${question.questionNumber}`}
-            badgeText={`${question.marks} ${question.marks === 1 ? 'Mark' : 'Marks'}`}
+            badgeText={`${question.marks} ${question.marks === 1 ? 'mark' : 'marks'}`}
             badgeColor={subjectTheme.badgeColor}
             activeSubject={activeSubject}
             placeholderTitle="Question image unavailable"
@@ -653,12 +652,12 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             title="Mark Scheme"
             badgeText={
               mcqAnswer
-                ? `Answer: ${mcqAnswer.toUpperCase()}`
+                ? `Answer ${mcqAnswer.toUpperCase()}`
                 : qType === 'mcq'
                 ? 'MCQ Key'
                 : undefined
             }
-            badgeColor={qType === 'mcq' ? 'purple' : 'emerald'}
+            badgeColor="emerald"
             activeSubject={activeSubject}
             placeholderTitle="Mark scheme unavailable"
             placeholderMessage="The mark scheme isn't available for this question."

@@ -1349,10 +1349,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       <span className={`font-mono tabular-nums font-bold text-xs ${qTheme.textClass} shrink-0`}>
                         Q{q.questionNumber}
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
+                      <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                      <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)] shrink-0">
                         {q.marks}m
                       </span>
-                      <span className="text-[10px] text-[var(--ink-muted)] font-mono truncate" title={q.unit}>
+                      <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                      <span className="text-[11px] text-[var(--ink-muted)] font-mono truncate" title={q.unit}>
                         {q.unit}
                       </span>
                     </div>
@@ -1500,16 +1502,18 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               <span className={`font-mono tabular-nums font-bold text-sm ${subjectTheme.textClass} shrink-0`}>
                 Q{activePreviewQuestion.questionNumber}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] text-xs font-mono tabular-nums font-semibold shrink-0">
+              <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+              <span className="text-xs font-mono tabular-nums font-medium text-[var(--ink-secondary)] shrink-0">
                 {activePreviewQuestion.marks}m
               </span>
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
               <span
-                className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[11px] text-[var(--ink-secondary)] font-medium tabular-nums shrink-0 whitespace-nowrap"
+                className="hidden sm:inline text-xs text-[var(--ink-muted)] font-medium tabular-nums shrink-0 whitespace-nowrap"
                 title={formatPaperSeriesYear(activePreviewQuestion)}
               >
-                <Calendar className="w-3 h-3 text-[var(--ink-caption)] shrink-0" />
-                <span>{formatPaperSeriesYear(activePreviewQuestion)}</span>
+                {formatPaperSeriesYear(activePreviewQuestion)}
               </span>
+              <span aria-hidden="true" className="hidden xl:inline text-[var(--border-strong)]">&middot;</span>
               <span
                 className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden xl:inline min-w-0"
                 title={`${activePreviewQuestion.unit} · ${activePreviewQuestion.mainSubtopic || activePreviewQuestion.subtopic || activePreviewQuestion.topic}`}

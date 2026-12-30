@@ -306,9 +306,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="hidden xl:flex items-center gap-2 shrink-0">
           <span className="font-semibold text-xs tracking-tight text-[var(--ink-primary)] flex items-center gap-1.5">
             <span>Topical Explorer</span>
-            <span
-              className={`text-[10px] font-mono uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded border ${subjectTheme.badgeClass}`}
-            >
+            <span className="text-xs font-mono tabular-nums text-[var(--ink-muted)]">
+              <span aria-hidden="true" className="mr-1.5 text-[var(--border-strong)]">&middot;</span>
               {isMath ? 'P1–S1' : 'U1–6'}
             </span>
           </span>

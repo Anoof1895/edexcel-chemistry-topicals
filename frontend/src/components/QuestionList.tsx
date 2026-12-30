@@ -63,7 +63,7 @@ export const getStatusConfig = (status: MasteryStatus = 'unattempted') => {
       return {
         label: status === 'correct' ? 'Correct' : 'Mastered',
         shortLabel: status === 'correct' ? 'Correct' : 'Mastered',
-        bg: 'bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0] dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-[#4ADE80] dark:border-emerald-500/30',
+        bg: 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#F0FDF4] dark:hover:bg-emerald-500/15 border-transparent',
         dot: 'bg-[#15803D] dark:bg-[#4ADE80]',
       };
     case 'review':
@@ -71,7 +71,7 @@ export const getStatusConfig = (status: MasteryStatus = 'unattempted') => {
       return {
         label: status === 'incorrect' ? 'Incorrect' : 'Review Needed',
         shortLabel: status === 'incorrect' ? 'Incorrect' : 'Review',
-        bg: 'bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-[#FBBF24] dark:border-amber-500/30',
+        bg: 'text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-amber-500/15 border-transparent',
         dot: 'bg-[#B45309] dark:bg-[#FBBF24]',
       };
     case 'unattempted':
@@ -79,7 +79,7 @@ export const getStatusConfig = (status: MasteryStatus = 'unattempted') => {
       return {
         label: 'Unattempted',
         shortLabel: 'Unattempted',
-        bg: 'bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] border-[var(--border-hairline)]',
+        bg: 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] border-transparent',
         dot: 'bg-[var(--ink-caption)]',
       };
   }
@@ -289,35 +289,29 @@ export const QuestionList: React.FC<QuestionListProps> = ({
         </div>
 
         {/* Single-Line Header Tabs: All vs Bookmarked */}
-        <div className="p-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center gap-1.5 shrink-0">
+        <div className="p-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => onTabChange('all')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors border whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'all'
-                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] border-transparent'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)]'
             }`}
           >
             <span>All</span>
-            <span
-              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded ${
-                activeTab === 'all'
-                  ? 'bg-white/15 dark:bg-slate-900/15 text-current'
-                  : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)]'
-              }`}
-            >
-              {totalQuestionsCount !== undefined ? totalQuestionsCount : questions.length}
+            <span className="text-[11px] font-mono tabular-nums font-medium opacity-75">
+              {(totalQuestionsCount !== undefined ? totalQuestionsCount : questions.length).toLocaleString()}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('bookmarked')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors border whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'bookmarked'
-                ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/35'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] border-transparent'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)]'
             }`}
           >
             <Bookmark
@@ -326,7 +320,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
               }`}
             />
             <span>Bookmarked</span>
-            <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)]">
+            <span className="text-[11px] font-mono tabular-nums font-medium opacity-75">
               {subjectBookmarksCount ?? bookmarks.size}
             </span>
           </button>
@@ -410,11 +404,11 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                       : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] border-l-transparent hover:bg-[var(--bg-subtle)] hover:border-l-[var(--border-strong)] text-[var(--ink-secondary)]'
                   }`}
                 >
-                  {/* Top Row: Q Number, Mark Badge, Type Pill, Stem Pill, Bookmark Action */}
+                  {/* Top Row: Q Number, Marks, Type (plain typography) & Bookmark */}
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 min-w-0 text-xs">
                       <span
-                        className={`font-mono tabular-nums font-bold text-sm tracking-tight ${
+                        className={`font-mono tabular-nums font-bold text-[13px] tracking-tight ${
                           isSelected ? qTheme.textClass : 'text-[var(--ink-primary)]'
                         }`}
                       >
@@ -425,30 +419,26 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                           ''}
                       </span>
 
-                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
+                      <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+
+                      <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)]">
                         {q.marks}m
                       </span>
 
                       {!isMath && (
-                        <span
-                          className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
-                            qType === 'mcq'
-                              ? 'bg-[#FAF5FF] dark:bg-purple-500/15 text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-purple-400/35'
-                              : 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-blue-400/35'
-                          }`}
-                        >
-                          {qType === 'mcq' ? 'MCQ' : 'Theory'}
-                        </span>
+                        <>
+                          <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                          <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                            {qType === 'mcq' ? 'MCQ' : 'Theory'}
+                          </span>
+                        </>
                       )}
 
                       {q.hasStem && (
-                        <span
-                          title="Contains stitched shared question stem"
-                          className="flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]"
-                        >
-                          <Paperclip className="w-2.5 h-2.5" />
-                          Stem
-                        </span>
+                        <Paperclip
+                          className="w-3 h-3 text-[var(--ink-caption)] shrink-0"
+                          aria-label="Contains shared question stem"
+                        />
                       )}
                     </div>
 
@@ -516,8 +506,8 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                     )}
                   </div>
 
-                  {/* Bottom Row: Status Pill */}
-                  <div className="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border-hairline)] text-[10px]">
+                  {/* Bottom Row: Quiet Status Trigger */}
+                  <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-[var(--border-hairline)]/60 text-[11px]">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -525,7 +515,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                         onCycleStatus(q.id);
                       }}
                       title={`Status: ${statusCfg.label}. Click to cycle: Unattempted -> Review Needed -> Mastered`}
-                      className={`flex items-center gap-1.5 px-2 py-0.5 rounded font-medium border transition-colors ${statusCfg.bg}`}
+                      className={`-ml-1.5 flex items-center gap-1.5 px-1.5 py-0.5 rounded font-medium border transition-colors ${statusCfg.bg}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                       <span>{statusCfg.label}</span>
