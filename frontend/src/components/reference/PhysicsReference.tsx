@@ -96,26 +96,26 @@ export const PhysicsReference: React.FC<PhysicsReferenceProps> = ({
               return (
                 <div
                   key={id}
-                  className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
+                  className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                    <div className="text-[13px] font-medium text-[var(--ink-primary)]">
                       {c.name}
                     </div>
                     {c.notes && (
-                      <div className="text-[10.5px] text-[var(--ink-muted)] italic">
-                        ({c.notes})
+                      <div className="text-xs text-[var(--ink-muted)] italic">
+                        {c.notes}
                       </div>
                     )}
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full overflow-x-auto">
-                    <div className="flex items-center justify-end gap-1.5 font-mono text-xs overflow-x-auto max-w-full">
+                    <div className="flex items-baseline justify-end gap-1.5 font-mono text-[13px] overflow-x-auto max-w-full tabular-nums">
                       <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
-                        <MathFormula latex={c.symbolLatex || c.symbol} className="text-xs" />
+                        <MathFormula latex={c.symbolLatex || c.symbol} className="text-[13px]" />
                       </span>
                       <span className="text-[var(--ink-muted)]">=</span>
                       <span className="font-semibold text-[var(--ink-primary)]">{c.value}</span>
-                      <span className="text-[var(--ink-muted)] text-[11px]">
+                      <span className="text-[var(--ink-muted)] text-xs">
                         {c.unit}
                       </span>
                     </div>
@@ -171,21 +171,21 @@ export const PhysicsReference: React.FC<PhysicsReferenceProps> = ({
                 return (
                   <div
                     key={eq.id}
-                    className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
+                    className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
+                      <div className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
                         {eq.title}
                       </div>
                       {eq.description && (
-                        <div className="text-[10.5px] text-[var(--ink-muted)] italic">
+                        <div className="text-xs text-[var(--ink-muted)] italic">
                           {eq.description}
                         </div>
                       )}
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full">
                       <div className="text-right py-0.5 text-[var(--ink-primary)] overflow-x-auto max-w-full">
-                        <MathFormula latex={eq.latex || eq.formula} className="text-[13px] sm:text-sm" />
+                        <MathFormula latex={eq.latex || eq.formula} className="text-sm" />
                       </div>
                       <button
                         type="button"

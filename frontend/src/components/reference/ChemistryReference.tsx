@@ -164,21 +164,21 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                 return (
                   <div
                     key={id}
-                    className="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
+                    className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                      <div className="text-[13px] font-medium text-[var(--ink-primary)]">
                         {c.name}
                       </div>
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full overflow-x-auto">
-                      <div className="flex items-center justify-end gap-1.5 font-mono text-xs overflow-x-auto max-w-full">
+                      <div className="flex items-baseline justify-end gap-1.5 font-mono text-[13px] overflow-x-auto max-w-full tabular-nums">
                         <span className="text-[#C2410C] dark:text-[#FB923C] font-semibold">
-                          <MathFormula latex={c.symbolLatex || c.symbol} className="text-xs" />
+                          <MathFormula latex={c.symbolLatex || c.symbol} className="text-[13px]" />
                         </span>
                         <span className="text-[var(--ink-muted)]">=</span>
                         <span className="font-semibold text-[var(--ink-primary)]">{c.value}</span>
-                        <span className="text-[var(--ink-muted)] text-[11px]">
+                        <span className="text-[var(--ink-muted)] text-xs">
                           {c.unit}
                         </span>
                       </div>
@@ -230,21 +230,21 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                     return (
                       <div
                         key={eq.id}
-                        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
+                        className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 group hover:bg-[var(--bg-inset)] transition-colors"
                       >
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
+                          <div className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
                             {eq.title}
                           </div>
                           {eq.description && (
-                            <div className="text-[10.5px] text-[var(--ink-muted)] italic">
+                            <div className="text-xs text-[var(--ink-muted)] italic">
                               {eq.description}
                             </div>
                           )}
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full">
                           <div className="text-right py-0.5 text-[var(--ink-primary)] overflow-x-auto max-w-full">
-                            <MathFormula latex={eq.latex || eq.formula} className="text-[13px] sm:text-sm" />
+                            <MathFormula latex={eq.latex || eq.formula} className="text-sm" />
                           </div>
                           <button
                             type="button"
@@ -269,32 +269,37 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
         </div>
 
         {/* Acid-Base Indicators Table */}
-        <div>
-          <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)] mb-2">
-            Indicators (Page 103 — at 298 K)
-          </h4>
-          <div className="space-y-1.5">
+        <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+          <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
+            <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-primary)]">
+              Indicators (Page 103 · 298 K)
+            </h4>
+            <span className="text-[10px] font-mono tabular-nums text-[var(--ink-muted)]">
+              {filteredIndicators.length} indicators
+            </span>
+          </div>
+          <div className="divide-y divide-[var(--border-hairline)]">
             {filteredIndicators.map((ind, i) => (
               <div
                 key={i}
-                className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1 text-xs"
+                className="px-3.5 py-2.5 hover:bg-[var(--bg-inset)] transition-colors space-y-1 text-xs"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--ink-primary)]">{ind.name}</span>
-                  <span className="font-mono text-[11px] font-semibold text-[#C2410C] dark:text-[#FB923C]">
-                    pK_in = {ind.pKin}
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[13px] font-medium text-[var(--ink-primary)]">{ind.name}</span>
+                  <span className="font-mono text-xs font-medium text-[#C2410C] dark:text-[#FB923C] tabular-nums">
+                    pK<sub>In</sub> = {ind.pKin}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] tabular-nums">
-                  <span className="capitalize font-medium text-[var(--ink-secondary)]">
+                <div className="flex items-center gap-2 text-xs tabular-nums">
+                  <span className="capitalize text-[var(--ink-secondary)]">
                     {ind.acidColour}
                   </span>
                   <span aria-hidden="true" className="text-[var(--border-strong)]">&rarr;</span>
-                  <span className="font-mono font-semibold text-[#C2410C] dark:text-[#FB923C]">
+                  <span className="font-mono font-medium text-[#C2410C] dark:text-[#FB923C]">
                     pH {ind.phRange}
                   </span>
                   <span aria-hidden="true" className="text-[var(--border-strong)]">&rarr;</span>
-                  <span className="capitalize font-medium text-[var(--ink-secondary)]">
+                  <span className="capitalize text-[var(--ink-secondary)]">
                     {ind.alkalineColour}
                   </span>
                 </div>

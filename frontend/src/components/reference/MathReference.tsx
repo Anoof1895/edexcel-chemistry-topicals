@@ -242,8 +242,8 @@ export const MathReference: React.FC<MathReferenceProps> = ({
             <p className="text-xs font-semibold text-[var(--ink-secondary)]">
               No formulae found for this filter
             </p>
-            <p className="text-[11px] text-[var(--ink-muted)]">
-              Try switching between &quot;All Formulae&quot;, &quot;In Yellow Booklet&quot;, or &quot;Must Memorise&quot;
+            <p className="text-xs text-[var(--ink-muted)]">
+              Try switching between &quot;All&quot;, &quot;Booklet&quot;, or &quot;Memorise&quot;.
             </p>
           </div>
         ) : (
@@ -373,8 +373,8 @@ export const MathReference: React.FC<MathReferenceProps> = ({
 
       {/* Table 1: Standard Normal Cumulative Distribution Function Phi(z) */}
       {(mathFilter === 'all' || mathFilter === 'in_booklet') && (
-        <div className="rounded-lg border border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)] overflow-hidden bg-[var(--bg-surface)]">
-          <div className="bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] px-3.5 py-2.5 border-b border-[#E9D5FF] dark:border-[rgba(192,132,252,0.28)] flex items-center justify-between">
+        <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+          <div className="bg-[var(--bg-inset)] px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5">
                 <h4 className="text-xs font-semibold text-[var(--ink-primary)]">
@@ -384,17 +384,17 @@ export const MathReference: React.FC<MathReferenceProps> = ({
                   &middot; In booklet
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
-                Cumulative probability <span className="font-mono font-semibold text-[var(--ink-secondary)]">Φ(z) = P(Z &le; z)</span> for{' '}
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                Cumulative probability <span className="font-mono font-medium text-[var(--ink-secondary)]">Φ(z) = P(Z &le; z)</span> for{' '}
                 <span className="font-mono">Z ~ N(0, 1)</span>
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowPhiTable(!showPhiTable)}
-              className="px-2.5 py-1 rounded-md bg-[var(--bg-surface)] text-[#7E22CE] dark:text-[#C084FC] hover:bg-[var(--bg-inset)] border border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)] text-[11px] font-semibold transition-colors"
+              className="px-2.5 py-1 rounded-md bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-hairline)] text-xs font-medium transition-colors shrink-0"
             >
-              {showPhiTable ? 'Collapse Table' : 'Expand Table'}
+              {showPhiTable ? 'Hide' : 'Show'}
             </button>
           </div>
 
@@ -629,24 +629,24 @@ export const MathReference: React.FC<MathReferenceProps> = ({
 
       {/* Table 2: Percentage Points of the Normal Distribution */}
       {(mathFilter === 'all' || mathFilter === 'in_booklet') && (
-        <div className="rounded-lg border border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)] overflow-hidden bg-[var(--bg-surface)]">
-          <div className="bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] px-3.5 py-2.5 border-b border-[#E9D5FF] dark:border-[rgba(192,132,252,0.28)] flex items-center justify-between">
+        <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+          <div className="bg-[var(--bg-inset)] px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5">
-                <h4 className="text-xs font-semibold text-[#7E22CE] dark:text-[#C084FC] uppercase tracking-[0.06em]">
+                <h4 className="text-xs font-semibold text-[var(--ink-primary)]">
                   Table 2: Normal Distribution Percentage Points
                 </h4>
-                <span className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
-                  IN BOOKLET
+                <span className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                  &middot; In booklet
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
-                Critical values of <span className="font-mono font-semibold text-[var(--ink-secondary)]">z</span> such that{' '}
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                Critical values of <span className="font-mono font-medium text-[var(--ink-secondary)]">z</span> such that{' '}
                 <span className="font-mono">P(Z &gt; z) = p</span>
               </p>
             </div>
-            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[#7E22CE] dark:text-[#C084FC] border border-[#E9D5FF] dark:border-[rgba(192,132,252,0.35)]">
-              Standard N(0, 1)
+            <span className="text-xs font-mono text-[var(--ink-muted)] shrink-0">
+              N(0, 1)
             </span>
           </div>
           <div className="overflow-x-auto">

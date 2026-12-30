@@ -61,24 +61,24 @@ export const PeriodicTableInteractive: React.FC<PeriodicTableInteractiveProps> =
   return (
     <div className="space-y-3">
       {/* Header with Title and View Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200/60 dark:border-dark-750/70">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-hairline)]">
         <div>
-          <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+          <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
             {query ? `Search results for "${searchQuery}"` : 'Periodic Table of the Elements'}
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400">
-            Pearson Edexcel IAL Specification (Appendix 9) • {filteredElements.length} elements • Click any element to inspect
+          <div className="text-xs text-[var(--ink-muted)]">
+            Pearson Edexcel IAL (Appendix 9) &middot; {filteredElements.length} elements &middot; Click any element to inspect
           </div>
         </div>
 
         {/* View Toggle (18-Col Grid vs Compact Cards) */}
-        <div className="flex items-center bg-slate-200/80 dark:bg-dark-800 p-0.5 rounded-lg text-[11px] font-semibold">
+        <div className="flex items-center bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-xs font-medium">
           <button
             type="button"
             onClick={() => onChangeView('grid')}
-            className={`px-2.5 py-1 rounded transition-colors ${
+            className={`px-2.5 py-1 rounded-md transition-colors ${
               !query && periodicView === 'grid'
-                ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
             }`}
           >
@@ -87,46 +87,45 @@ export const PeriodicTableInteractive: React.FC<PeriodicTableInteractiveProps> =
           <button
             type="button"
             onClick={() => onChangeView('cards')}
-            className={`px-2.5 py-1 rounded transition-colors ${
+            className={`px-2.5 py-1 rounded-md transition-colors ${
               query || periodicView === 'cards'
-                ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
             }`}
           >
-            Compact Cards {query && `(${filteredElements.length})`}
+            Cards {query && `(${filteredElements.length})`}
           </button>
         </div>
       </div>
 
       {/* Interactive Element Inspector Banner */}
       {selectedElement && (
-        <div className="p-3.5 rounded-lg border border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)] bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] flex items-center justify-between gap-4">
+        <div className="p-3.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-md bg-[#C2410C] dark:bg-[#EA580C] text-white flex flex-col items-center justify-center font-mono shrink-0">
+            <div className="w-11 h-11 rounded-md bg-[#C2410C] dark:bg-[#EA580C] text-white flex flex-col items-center justify-center font-mono shrink-0">
               <span className="text-[10px] font-bold leading-none">{selectedElement.atomicNumber}</span>
-              <span className="text-lg font-extrabold leading-none">{selectedElement.symbol}</span>
+              <span className="text-base font-extrabold leading-none">{selectedElement.symbol}</span>
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-2 flex-wrap">
+              <div className="text-sm font-semibold text-[var(--ink-primary)] flex items-baseline gap-2 flex-wrap">
                 <span>{selectedElement.name}</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[#C2410C] dark:text-[#FB923C] border border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]">
-                  Period {selectedElement.period}, Group {selectedElement.group}
+                <span className="text-xs font-mono font-normal text-[var(--ink-muted)]">
+                  Period {selectedElement.period} &middot; Group {selectedElement.group}
                 </span>
                 {selectedElement.category && (
-                  <span className="text-[10px] font-semibold capitalize px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
-                    {selectedElement.category.replace('-', ' ')}
+                  <span className="text-xs font-normal capitalize text-[var(--ink-muted)]">
+                    &middot; {selectedElement.category.replace('-', ' ')}
                   </span>
                 )}
               </div>
-              <div className="text-xs text-[var(--ink-secondary)] font-mono mt-0.5 flex items-center gap-3 flex-wrap">
+              <div className="text-xs text-[var(--ink-secondary)] font-mono mt-0.5 flex items-center gap-3 flex-wrap tabular-nums">
                 <span>
-                  Relative Atomic Mass (<span className="italic">A</span>
-                  <sub>r</sub>): <span className="font-bold text-[var(--ink-primary)]">{selectedElement.atomicMass}</span>
+                  A<sub>r</sub> = <span className="font-semibold text-[var(--ink-primary)]">{selectedElement.atomicMass}</span>
                 </span>
                 {selectedElement.electronegativity !== undefined && (
                   <span>
-                    Pauling EN:{' '}
-                    <span className="font-bold text-[#C2410C] dark:text-[#FB923C]">
+                    Pauling EN ={' '}
+                    <span className="font-semibold text-[#C2410C] dark:text-[#FB923C]">
                       {selectedElement.electronegativity}
                     </span>
                   </span>
@@ -135,7 +134,7 @@ export const PeriodicTableInteractive: React.FC<PeriodicTableInteractiveProps> =
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() =>
@@ -148,7 +147,7 @@ export const PeriodicTableInteractive: React.FC<PeriodicTableInteractiveProps> =
                   `el-${selectedElement.atomicNumber}`
                 )
               }
-              className="p-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors"
+              className="p-1.5 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
               title="Copy element data"
             >
               {copiedId === `el-${selectedElement.atomicNumber}` ? (
@@ -160,6 +159,7 @@ export const PeriodicTableInteractive: React.FC<PeriodicTableInteractiveProps> =
             <button
               type="button"
               onClick={() => setSelectedElement(null)}
+              aria-label="Dismiss element details"
               className="p-1.5 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
               title="Dismiss inspector"
             >
