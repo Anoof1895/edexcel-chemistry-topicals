@@ -173,11 +173,11 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full overflow-x-auto">
                       <div className="flex items-center justify-end gap-1.5 font-mono text-xs overflow-x-auto max-w-full">
-                        <span className="px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[#C2410C] dark:text-[#FB923C]">
+                        <span className="text-[#C2410C] dark:text-[#FB923C] font-semibold">
                           <MathFormula latex={c.symbolLatex || c.symbol} className="text-xs" />
                         </span>
                         <span className="text-[var(--ink-muted)]">=</span>
-                        <span className="font-bold text-[var(--ink-primary)]">{c.value}</span>
+                        <span className="font-semibold text-[var(--ink-primary)]">{c.value}</span>
                         <span className="text-[var(--ink-muted)] text-[11px]">
                           {c.unit}
                         </span>
@@ -185,7 +185,7 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                       <button
                         type="button"
                         onClick={() => onCopy(`${c.symbol} = ${c.value} ${c.unit}`, id)}
-                        className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#C2410C] dark:hover:text-[#FB923C] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
+                        className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
                         title="Copy"
                       >
                         {isCopied ? (
@@ -243,13 +243,13 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                           )}
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full">
-                          <div className="text-right px-2.5 py-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center min-h-[36px] overflow-x-auto max-w-full">
-                            <MathFormula latex={eq.latex || eq.formula} className="text-xs sm:text-sm" />
+                          <div className="text-right py-0.5 text-[var(--ink-primary)] overflow-x-auto max-w-full">
+                            <MathFormula latex={eq.latex || eq.formula} className="text-[13px] sm:text-sm" />
                           </div>
                           <button
                             type="button"
                             onClick={() => onCopy(eq.formula, eq.id)}
-                            className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#C2410C] dark:hover:text-[#FB923C] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
+                            className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
                             title="Copy"
                           >
                             {isCopied ? (
@@ -285,13 +285,15 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                     pK_in = {ind.pKin}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[11px]">
+                <div className="flex items-center gap-2 text-[11px] tabular-nums">
                   <span className="capitalize font-medium text-[var(--ink-secondary)]">
                     {ind.acidColour}
                   </span>
-                  <span className="font-mono font-semibold text-[#C2410C] dark:text-[#FB923C] px-1.5 py-0.5 rounded bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] border border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]">
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">&rarr;</span>
+                  <span className="font-mono font-semibold text-[#C2410C] dark:text-[#FB923C]">
                     pH {ind.phRange}
                   </span>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">&rarr;</span>
                   <span className="capitalize font-medium text-[var(--ink-secondary)]">
                     {ind.alkalineColour}
                   </span>
@@ -401,7 +403,7 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                         </div>
                       )}
                     </div>
-                    <span className="font-mono font-semibold text-xs text-[#C2410C] dark:text-[#FB923C] bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] border border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)] px-2 py-0.5 rounded shrink-0">
+                    <span className="font-mono tabular-nums font-semibold text-xs text-[#C2410C] dark:text-[#FB923C] shrink-0">
                       {item.shiftRange}
                     </span>
                   </div>
@@ -473,7 +475,7 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                         </div>
                       )}
                     </div>
-                    <span className="font-mono font-semibold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 px-2 py-0.5 rounded shrink-0">
+                    <span className="font-mono tabular-nums font-semibold text-xs text-emerald-700 dark:text-emerald-400 shrink-0">
                       {item.shiftRange}
                     </span>
                   </div>
@@ -524,13 +526,13 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <span
-                  className={`font-mono text-[10px] w-5 h-5 rounded flex items-center justify-center shrink-0 font-bold ${
+                  className={`font-mono text-[11px] w-5 text-right shrink-0 tabular-nums ${
                     isSHE
-                      ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white'
-                      : 'bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)]'
+                      ? 'text-[#C2410C] dark:text-[#FB923C] font-bold'
+                      : 'text-[var(--ink-muted)]'
                   }`}
                 >
-                  {item.id}
+                  {item.id}.
                 </span>
 
                 <div className="overflow-x-auto overflow-y-hidden py-0.5 select-text min-w-0 text-[var(--ink-primary)]">
@@ -548,20 +550,20 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                 </div>
 
                 {isSHE && (
-                  <span className="hidden sm:inline-flex items-center text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.2)] text-[#C2410C] dark:text-[#FB923C] border border-[#FED7AA] dark:border-[rgba(251,146,60,0.4)] shrink-0">
-                    SHE Reference
+                  <span className="hidden sm:inline text-[10.5px] font-medium text-[#C2410C] dark:text-[#FB923C] shrink-0">
+                    &middot; SHE
                   </span>
                 )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <span
-                  className={`font-mono font-semibold text-xs px-2.5 py-0.5 rounded-full border ${
+                  className={`font-mono tabular-nums font-semibold text-xs ${
                     isZero
-                      ? 'bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.2)] text-[#C2410C] dark:text-[#FB923C] border-[#FED7AA] dark:border-[rgba(251,146,60,0.4)] font-bold'
+                      ? 'text-[#C2410C] dark:text-[#FB923C]'
                       : isPositive
-                      ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50'
-                      : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-rose-700 dark:text-rose-400'
                   }`}
                 >
                   {item.potential} V
@@ -569,7 +571,7 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({
                 <button
                   type="button"
                   onClick={() => onCopy(`${item.equation}  E° = ${item.potential} V`, id)}
-                  className="p-1 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#C2410C] dark:hover:text-[#FB923C] opacity-60 group-hover:opacity-100 transition-colors"
+                  className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity"
                   title="Copy half-equation and E°"
                 >
                   {isCopied ? (

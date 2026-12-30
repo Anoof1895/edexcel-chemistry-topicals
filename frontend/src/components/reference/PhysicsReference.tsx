@@ -110,11 +110,11 @@ export const PhysicsReference: React.FC<PhysicsReferenceProps> = ({
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full overflow-x-auto">
                     <div className="flex items-center justify-end gap-1.5 font-mono text-xs overflow-x-auto max-w-full">
-                      <span className="px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[#1D4ED8] dark:text-[#60A5FA]">
+                      <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
                         <MathFormula latex={c.symbolLatex || c.symbol} className="text-xs" />
                       </span>
                       <span className="text-[var(--ink-muted)]">=</span>
-                      <span className="font-bold text-[var(--ink-primary)]">{c.value}</span>
+                      <span className="font-semibold text-[var(--ink-primary)]">{c.value}</span>
                       <span className="text-[var(--ink-muted)] text-[11px]">
                         {c.unit}
                       </span>
@@ -122,8 +122,8 @@ export const PhysicsReference: React.FC<PhysicsReferenceProps> = ({
                     <button
                       type="button"
                       onClick={() => onCopy(`${c.symbol} = ${c.value} ${c.unit}`, id)}
-                      className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
-                      title="Copy constant to clipboard"
+                      className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
+                      title="Copy constant"
                     >
                       {isCopied ? (
                         <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -184,13 +184,13 @@ export const PhysicsReference: React.FC<PhysicsReferenceProps> = ({
                       )}
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-2 max-w-full">
-                      <div className="text-right px-2.5 py-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center min-h-[36px] overflow-x-auto max-w-full">
-                        <MathFormula latex={eq.latex || eq.formula} className="text-xs sm:text-sm" />
+                      <div className="text-right py-0.5 text-[var(--ink-primary)] overflow-x-auto max-w-full">
+                        <MathFormula latex={eq.latex || eq.formula} className="text-[13px] sm:text-sm" />
                       </div>
                       <button
                         type="button"
                         onClick={() => onCopy(eq.formula, eq.id)}
-                        className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
+                        className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
                         title="Copy formula"
                       >
                         {isCopied ? (

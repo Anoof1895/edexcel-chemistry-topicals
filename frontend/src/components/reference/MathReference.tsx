@@ -120,32 +120,33 @@ export const MathReference: React.FC<MathReferenceProps> = ({
       return (
         <div
           key={item.id}
-          className="p-3 flex flex-col gap-2 group hover:bg-[var(--bg-inset)] transition-colors"
+          className="px-3.5 py-3 flex flex-col gap-1.5 group hover:bg-[var(--bg-inset)] transition-colors"
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums font-bold bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
-                {item.unit}
-              </span>
-              <span
-                className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold tracking-wide shrink-0 ${
-                  item.inBooklet
-                    ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50'
-                    : 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50'
-                }`}
-              >
-                {item.inBooklet ? 'IN BOOKLET' : 'MUST MEMORISE'}
-              </span>
-              <span className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
                 {item.title}
-              </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px] mt-0.5 tabular-nums">
+                <span className="font-mono text-[var(--ink-muted)]">{item.unit}</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                <span
+                  className={
+                    item.inBooklet
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-amber-700 dark:text-amber-400'
+                  }
+                >
+                  {item.inBooklet ? 'In booklet' : 'Memorise'}
+                </span>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => onCopy(item.latex, item.id)}
               aria-label={`Copy LaTeX for ${item.title}`}
-              className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#7E22CE] dark:hover:text-[#C084FC] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
-              title="Copy LaTeX formula"
+              className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
+              title="Copy LaTeX"
             >
               {isCopied ? (
                 <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -155,12 +156,12 @@ export const MathReference: React.FC<MathReferenceProps> = ({
             </button>
           </div>
 
-          <div className="w-full overflow-x-auto px-3 py-2 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center min-h-[38px]">
-            <MathFormula latex={item.latex} className="text-xs sm:text-[13px] whitespace-nowrap" />
+          <div className="w-full overflow-x-auto py-1 text-[var(--ink-primary)]">
+            <MathFormula latex={item.latex} className="text-[13px] whitespace-nowrap" />
           </div>
 
           {item.description && (
-            <div className="text-[11px] text-[var(--ink-secondary)] italic">
+            <div className="text-[11px] text-[var(--ink-muted)] italic">
               {item.description.includes('\\') ? (
                 <MathFormula latex={item.description} className="text-[11px]" />
               ) : (
@@ -175,45 +176,48 @@ export const MathReference: React.FC<MathReferenceProps> = ({
     return (
       <div
         key={item.id}
-        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 group hover:bg-[var(--bg-inset)] transition-colors"
+        className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 group hover:bg-[var(--bg-inset)] transition-colors"
       >
-        <div className="sm:max-w-[44%] min-w-[140px] space-y-1 shrink-0">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums font-bold bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
-              {item.unit}
-            </span>
-            <span
-              className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold tracking-wide shrink-0 ${
-                item.inBooklet
-                  ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50'
-                  : 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50'
-              }`}
-            >
-              {item.inBooklet ? 'IN BOOKLET' : 'MUST MEMORISE'}
-            </span>
-          </div>
-          <div className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
+        <div className="sm:max-w-[52%] min-w-0">
+          <div className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
             {item.title}
           </div>
-          {item.description && (
-            <div className="text-[11px] text-[var(--ink-secondary)] italic">
-              {item.description.includes('\\') ? (
-                <MathFormula latex={item.description} className="text-[11px]" />
-              ) : (
-                item.description
-              )}
-            </div>
-          )}
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px] mt-0.5 tabular-nums">
+            <span className="font-mono text-[var(--ink-muted)]">{item.unit}</span>
+            <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+            <span
+              className={
+                item.inBooklet
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-400'
+              }
+            >
+              {item.inBooklet ? 'In booklet' : 'Memorise'}
+            </span>
+            {item.description && (
+              <>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                <span className="text-[var(--ink-muted)] italic">
+                  {item.description.includes('\\') ? (
+                    <MathFormula latex={item.description} className="text-[11px]" />
+                  ) : (
+                    item.description
+                  )}
+                </span>
+              </>
+            )}
+          </div>
         </div>
-        <div className="flex items-center justify-between sm:justify-end gap-2 flex-1 min-w-0 max-w-full">
-          <div className="overflow-x-auto max-w-full px-2.5 py-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center min-h-[36px]">
-            <MathFormula latex={item.latex} className="text-xs sm:text-sm whitespace-nowrap" />
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 max-w-full">
+          <div className="overflow-x-auto max-w-full py-0.5 text-[var(--ink-primary)]">
+            <MathFormula latex={item.latex} className="text-[13px] sm:text-sm whitespace-nowrap" />
           </div>
           <button
             type="button"
             onClick={() => onCopy(item.latex, item.id)}
-            className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[#7E22CE] dark:hover:text-[#C084FC] opacity-60 group-hover:opacity-100 transition-colors shrink-0"
-            title="Copy LaTeX formula"
+            aria-label={`Copy LaTeX for ${item.title}`}
+            className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
+            title="Copy LaTeX"
           >
             {isCopied ? (
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -373,11 +377,11 @@ export const MathReference: React.FC<MathReferenceProps> = ({
           <div className="bg-[#FAF5FF] dark:bg-[rgba(168,85,247,0.16)] px-3.5 py-2.5 border-b border-[#E9D5FF] dark:border-[rgba(192,132,252,0.28)] flex items-center justify-between">
             <div>
               <div className="flex items-center gap-1.5">
-                <h4 className="text-xs font-semibold text-[#7E22CE] dark:text-[#C084FC] uppercase tracking-[0.06em]">
+                <h4 className="text-xs font-semibold text-[var(--ink-primary)]">
                   Table 1: Standard Normal Distribution Φ(z)
                 </h4>
-                <span className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
-                  IN BOOKLET
+                <span className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                  &middot; In booklet
                 </span>
               </div>
               <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">

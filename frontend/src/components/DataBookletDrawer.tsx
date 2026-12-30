@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { Subject } from '../types';
 import { PURE_MATH_FORMULAE } from '../constants/referenceData';
-import { CANONICAL_SUBJECT_THEMES } from '../utils/subjectTheme';
 import {
   PhysicsReference,
   PhysicsTab,
@@ -162,7 +161,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="px-4 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 space-y-3">
+        <div className="px-4 pt-3.5 pb-0 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center">
@@ -268,165 +267,103 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
             )}
           </div>
 
-          {/* Subtopic Tabs */}
-          <div>
+          {/* Subtopic Underline Tabs */}
+          <div className="-mx-4 px-4">
             {subject === 'physics' ? (
-              <div className="grid grid-cols-3 gap-1 w-full text-xs">
-                <button
-                  type="button"
-                  onClick={() => setPhysicsTab('constants')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    physicsTab === 'constants'
-                      ? CANONICAL_SUBJECT_THEMES.physics.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  Data Sheet (14)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPhysicsTab('ias')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    physicsTab === 'ias'
-                      ? CANONICAL_SUBJECT_THEMES.physics.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  IAS Equations
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPhysicsTab('ia2')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    physicsTab === 'ia2'
-                      ? CANONICAL_SUBJECT_THEMES.physics.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  IA2 Equations
-                </button>
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
+                {(
+                  [
+                    { id: 'constants', label: 'Constants (14)' },
+                    { id: 'ias', label: 'IAS Equations' },
+                    { id: 'ia2', label: 'IA2 Equations' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPhysicsTab(tab.id)}
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                      physicsTab === tab.id
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             ) : subject === 'mathematics' ? (
-              <div className="space-y-2">
-                <div className="grid grid-cols-3 gap-1 w-full text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setMathTab('pure')}
-                    className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                      mathTab === 'pure'
-                        ? CANONICAL_SUBJECT_THEMES.mathematics.badgeClass
-                        : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                    }`}
-                  >
-                    Pure (P1–P4)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMathTab('mechanics')}
-                    className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                      mathTab === 'mechanics'
-                        ? CANONICAL_SUBJECT_THEMES.mathematics.badgeClass
-                        : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                    }`}
-                  >
-                    Mechanics (M1)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMathTab('statistics')}
-                    className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                      mathTab === 'statistics'
-                        ? CANONICAL_SUBJECT_THEMES.mathematics.badgeClass
-                        : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                    }`}
-                  >
-                    Statistics (S1)
-                  </button>
+              <div className="flex items-center justify-between gap-3 -mb-px">
+                <div className="flex items-center gap-4 text-xs overflow-x-auto">
+                  {(
+                    [
+                      { id: 'pure', label: 'Pure (P1–P4)' },
+                      { id: 'mechanics', label: 'Mechanics (M1)' },
+                      { id: 'statistics', label: 'Statistics (S1)' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setMathTab(tab.id)}
+                      className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                        mathTab === tab.id
+                          ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                          : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
 
-                {/* 3-Way Formula Filter Segmented Control */}
-                <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md text-xs gap-0.5 border border-[var(--border-hairline)]">
-                  <button
-                    type="button"
-                    onClick={() => setMathFilter('all')}
-                    className={`flex-1 py-1 px-1.5 rounded font-semibold text-center transition-colors truncate text-[11px] ${
-                      mathFilter === 'all'
-                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                    }`}
-                  >
-                    All Formulae
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMathFilter('in_booklet')}
-                    className={`flex-1 py-1 px-1.5 rounded font-semibold text-center transition-colors truncate text-[11px] ${
-                      mathFilter === 'in_booklet'
-                        ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
-                        : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10'
-                    }`}
-                  >
-                    In Yellow Booklet
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMathFilter('must_memorise')}
-                    className={`flex-1 py-1 px-1.5 rounded font-semibold text-center transition-colors truncate text-[11px] ${
-                      mathFilter === 'must_memorise'
-                        ? 'bg-amber-600 text-white'
-                        : 'text-amber-700 dark:text-amber-400 hover:bg-amber-500/10'
-                    }`}
-                  >
-                    Must Memorise
-                  </button>
+                {/* Quiet inline filter: All / Booklet / Memorise */}
+                <div className="flex items-center gap-1 pb-1.5 shrink-0 text-[11px]">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'in_booklet', label: 'Booklet' },
+                      { id: 'must_memorise', label: 'Memorise' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setMathFilter(f.id)}
+                      className={`px-2 py-0.5 rounded transition-colors ${
+                        mathFilter === f.id
+                          ? 'bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-1 w-full text-xs">
-                <button
-                  type="button"
-                  onClick={() => setChemistryTab('periodic_table')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    chemistryTab === 'periodic_table'
-                      ? CANONICAL_SUBJECT_THEMES.chemistry.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  Periodic Table
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChemistryTab('constants_indicators')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    chemistryTab === 'constants_indicators'
-                      ? CANONICAL_SUBJECT_THEMES.chemistry.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  Constants
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChemistryTab('spectroscopy')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    chemistryTab === 'spectroscopy'
-                      ? CANONICAL_SUBJECT_THEMES.chemistry.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  IR &amp; NMR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChemistryTab('redox')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    chemistryTab === 'redox'
-                      ? CANONICAL_SUBJECT_THEMES.chemistry.badgeClass
-                      : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  Redox (E°)
-                </button>
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
+                {(
+                  [
+                    { id: 'periodic_table', label: 'Periodic Table' },
+                    { id: 'constants_indicators', label: 'Constants' },
+                    { id: 'spectroscopy', label: 'IR & NMR' },
+                    { id: 'redox', label: 'Redox (E°)' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setChemistryTab(tab.id)}
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                      chemistryTab === tab.id
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
